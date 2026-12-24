@@ -1133,6 +1133,14 @@
       if (matchMedia("(max-width:1000px)").matches) $("#weekPanel").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth" });
     }
   });
+  window.canApplyCloud = () => !$("#modal").open && !document.activeElement?.matches("input,select,textarea") && ![...document.querySelectorAll("#app form.foodForm input,#find")].some((el) => el.value !== "");
+  window.applyCloud = (state) => {
+    const oldDay = db.active?.day;
+    db = state;
+    startCalendar(db, today);
+    if (oldDay !== state.active?.day) restUntil = 0;
+    render();
+  };
   var foodDate = today;
   var nutrition = () => db.nutrition || { target: null, maintenance: null, goal: null, stepGoal: null, days: {} };
   function ensureNutrition() {
