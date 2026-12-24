@@ -19,17 +19,30 @@
   var phase = (d) => trainingWeek(d) < 0 ? 0 : trainingWeek(d) % 4 + 1;
   var blockIndex = (d) => Math.max(0, Math.floor(trainingWeek(d) / 4));
   var blockStart = (d) => add(launch, 28 * blockIndex(d));
-  var peak = (d) => trainingWeek(d) >= 0 && trainingWeek(d) < 2;
-  var phaseNames = (d) => blockIndex(d) === 0 ? ["History", "Peak 1", "Peak 2", "Steady", "Recovery"] : ["History", "Foundation", "Build", "Steady", "Recovery"];
-  var phaseTips = (d) => [
-    "Completed training before the first block. Keep your actual training log here.",
-    blockIndex(d) === 0 ? "Leave 2 good reps in reserve on presses and main lifts. Finish accessory work with 1\u20132 clean reps left. Skip max attempts." : "Return to familiar loads with 3 good reps left. Start below your hardest week.",
-    blockIndex(d) === 0 ? "Keep main lifts at 2 reps in reserve. If fully recovered, add one rep to a familiar lift within its range. Leave 1\u20132 on accessories." : "Aim for 2 good reps in reserve. Add a rep on familiar exercises if technique stays smooth.",
-    "Use two working sets on most lifts. Leave 3 good reps in reserve. Keep the range comfortable and the tempo controlled.",
-    "Use one easy set per lift. Leave 4 or more reps in reserve. Skip speed efforts and keep mobility gentle."
+  var tracks = [
+    ["Opening peak", "Full-body mobility", "Use the first two weeks for hard, controlled sets. Record comfortable ankle and overhead reach, then reduce the work in weeks 3 and 4."],
+    ["Single-leg strength", "Hips & ankles", "Keep squats and add supported reverse lunges, low step-ups and balance work. Focus on heel contact and comfortable hip rotation."],
+    ["Upper-body control", "Shoulders & upper back", "Combine incline pressing with one-arm rows and face pulls. Build range with wall slides and slow upper-back rotations."],
+    ["Hinge & balance", "Hip hinge & hamstrings", "Add supported single-leg hinges, lateral steps and suitcase carries. Practise moving from the hips while keeping the trunk steady."],
+    ["Strength review", "Full-body range", "Return to familiar presses, rows and split squats. Compare clean sets, ankle reach and overhead range at similar effort. Skip max attempts."]
   ];
+  var trackIndex = (d) => blockIndex(d) === 0 ? 0 : 1 + (blockIndex(d) - 1) % 4;
+  var track = (d) => tracks[trackIndex(d)];
+  var peak = (d) => trainingWeek(d) >= 0 && (blockIndex(d) === 0 ? phase(d) <= 2 : phase(d) === 3);
+  var phaseNames = (d) => blockIndex(d) === 0 ? ["History", "Peak 1", "Peak 2", "Steady", "Recovery"] : ["History", "Base", "Build", "Intense", "Recovery"];
+  var phaseTips = (d) => {
+    const opening = blockIndex(d) === 0;
+    return [
+      "Completed training before the first block. Keep your actual training log here.",
+      opening ? "Leave 2 good reps in reserve on presses and main lifts. Finish accessory work with 1\u20132 clean reps left. Skip max attempts." : "Start the new movements with two sets. Use a comfortable range and leave 3 good reps in reserve.",
+      opening ? "Keep main lifts at 2 reps in reserve. If fully recovered, add one rep to a familiar lift within its range. Leave 1\u20132 on accessories." : "Use three sets on the main lift. Leave 2 good reps in reserve. Hold the load steady as you add a set.",
+      opening ? "Use two working sets on most lifts. Leave 3 good reps in reserve. Keep the range comfortable and the tempo controlled." : "Keep 2 clean reps in reserve on the main lift and 1\u20132 on accessories. If ready, add one rep within the range. No max attempts.",
+      "Use one easy set per lift. Leave 4 or more reps in reserve. Skip speed efforts and keep mobility gentle."
+    ];
+  };
   var dayTip = (d) => phaseTips(d)[phase(d)];
-  var defaultVariant = (d) => phase(d) % 2 === 0 ? "B" : "A";
+  var defaultVariant = (d) => (phase(d) + ([2, 4].includes(trackIndex(d)) ? 1 : 0)) % 2 === 0 ? "B" : "A";
+  var mobilityCheck = (d) => diff(d) % 7 === 4 && (trainingWeek(d) === 0 || phase(d) % 2 === 0);
   var ex = (name, dose, cue, rest = 0, sets = 0) => ({ name, dose, cue, rest, sets });
   var block = (title, ...items) => ({ title, items });
   var prep = ex("Easy bike or walk", "5 min", "Start slowly, then build to an easy conversational pace. If you feel unusually short of breath, stop.");
@@ -42,8 +55,6 @@
   var anti = ex("Pallof press", "2 \xD7 8 / side", "Stand side-on to a light cable or band. Press straight ahead without twisting. Pause for 2 seconds. No band? Use slow bird dogs.", 45, 2);
   var lower = block("Lower-body prep", prep, ankles, hips, ex("Supported squat", "6 slow reps", "Hold a stable rail. Sit down as far as you can control with heels down. Pause briefly and rise."));
   var upper = block("Upper-body prep", prep, book, slides, ex("Light band row", "12 reps", "Pull to your ribs with shoulders relaxed. A light cable works too."));
-  var limber = block("Mobility \xB7 10 min", ankles, hips, book, slides);
-  var easyCore = block("Core \xB7 10 min", bug, anti);
   var stretch = block(
     "Flexibility \xB7 5 min",
     ex("Calf stretch", "2 \xD7 20 s / side", "Place one foot behind you, heel down, and lean slightly into the wall. Hold gentle tension."),
@@ -55,6 +66,54 @@
   var primer = ex("Warm-up sets", "2\u20133 light sets", "Practise the first lift with light weights. Increase gradually, keeping plenty in reserve. These sets are separate from the listed working sets.", 60);
   var P = (title, short, focus, time, level, desc, blocks = []) => ({ title, short, focus, time, level, desc, blocks });
   var restday = () => P("Rest day", "Rest", "Recovery", 0, "Rest", "Take a full day off structured training. A gentle stroll is optional. Do not double up to catch missed sessions.");
+  var drill = (name, dose, cue) => ({ ...ex(name, dose, cue), kind: "mobility" });
+  var rocks = drill("Adductor rock-back", "8 / side", "On hands and knees extend one leg to the side, foot down. Sit the hips back slowly. Use a bench for support if needed.");
+  var hinge = drill("Hip hinge to wall", "8 slow reps", "Stand a short step in front of a wall, facing away. Soften the knees and reach the hips back to tap the wall.");
+  var sweep = drill("Hamstring sweeps", "6 / side", "Set one heel just ahead, knee soft. Hinge a little and sweep both hands toward the shin. Stand up between reps.");
+  var bridge = drill("Glute bridge", "10 reps", "Lie with knees bent and feet flat. Press through the feet and raise the hips without arching. Pause briefly.");
+  var reach = drill("Seated upper-back rotation", "6 / side", "Sit tall with feet planted and hands across your chest. Turn the ribs slowly while the hips stay forward.");
+  var scap = drill("Wall scapular push-up", "10 reps", "Keep hands against a wall and arms straight. Let the shoulder blades glide together, then push gently away.");
+  var hipCircles = drill("Supported hip circles", "5 each way / side", "Hold a post and make a small circle with one bent knee. Keep your pelvis still and the range easy.");
+  var heel = drill("Bent-knee ankle rocks", "8 / side", "Face a wall with one foot behind you. Bend the back knee gently and keep the back heel down. Stop before pinching.");
+  var rotation = drill("Band external rotation", "10 / side", "Keep your upper arm tucked against your side and rotate the forearm out with a very light band. Avoid pinching.");
+  var fridayFlows = [
+    [ankles, hips, book, slides],
+    [heel, rocks, hips, ankles],
+    [book, scap, reach, slides],
+    [sweep, hinge, rocks, bridge],
+    [ankles, hips, book, slides]
+  ];
+  var flowNames = ["Full-body mobility", "Hips & ankles", "Shoulders & upper back", "Hinge & hamstrings", "Full-body range"];
+  var studio = (d) => trackIndex(d) === 0 ? [0, 0, 2, 1, 0][phase(d)] : trackIndex(d);
+  function friday(d, easy) {
+    const k = studio(d), p = phase(d);
+    const extras = [hipCircles, hipCircles, rotation, hipCircles, reach];
+    const base = fridayFlows[k];
+    const list = p === 2 ? [...base.slice(0, 2), extras[k], base[3]] : base;
+    const rounds = easy ? 1 : 2;
+    const drills = list.map((a) => ({ ...a, kind: "mobility", sets: rounds, dose: rounds + " \xD7 " + a.dose, cue: a.cue + " Work in a comfortable range." }));
+    const finish2 = k === 2 ? relax : k === 4 ? block("Gentle stretches", stretch.items[0], stretch.items[1], relax.items[1]) : stretch;
+    const goal = easy ? "One gentle round." : p === 1 ? "Two rounds within an easy range." : p === 2 ? "Two slow rounds. Pause for a breath at a comfortable end point." : "Repeat two controlled rounds. Explore a little more range only if it feels natural.";
+    return P("Cardio & mobility", "Mobility", flowNames[k], easy ? 30 : 45, "Easy", "Walk or cycle at a pace that allows conversation. " + goal + " The listed sets include all rounds. Rest if fatigue persists.", [
+      block("Warm-up", prep),
+      block("Conversational pace", ride(easy ? 15 : 22)),
+      block(flowNames[k] + (easy ? " \xB7 1 round" : " \xB7 2 rounds"), ...drills),
+      finish2
+    ]);
+  }
+  function shoulderMix(k, b) {
+    const arms = [
+      null,
+      [["Standing dumbbell hammer curl", "8\u201312", "Keep palms facing each other and avoid swinging."], ["Straight-bar cable pressdown", "10\u201312", "Hold the bar comfortably and extend with upper arms at your sides."]],
+      [["Cable biceps curl", "10\u201312", "Use a low pulley. Keep your elbows near your sides and lower slowly."], ["Cross-body cable pressdown", "10\u201312 / side", "Use a high pulley and press toward the opposite pocket. Keep the shoulder quiet."]],
+      [["Seated supinating curl", "8\u201312", "Sit tall and turn your palms up as you curl. Keep elbows still."], ["Band triceps pressdown", "12\u201315", "Use a securely anchored high band and straighten your elbows under control."]],
+      [["Alternating dumbbell curl", "8\u201310 / side", "Keep your torso still, curl one arm at a time and match both sides."], ["Single-arm rope pressdown", "10\u201312 / side", "Hold one end of a rope on a high pulley. Keep the upper arm still and extend gently."]]
+    ];
+    if (!k) return null;
+    const pair = arms[b ? 1 + k % 4 : k];
+    const rear = k === 2 || k === 4 ? b ? ["Chest-supported reverse fly", "12\u201315", "Support your chest on a bench. Open light dumbbells out to the sides, stopping in line with your torso."] : ["Cable reverse fly", "12\u201315", "Use light crossed cables at chest height. Lead with soft elbows and stop in line with the torso."] : null;
+    return { pair, rear };
+  }
   function plan(d, forceLight = false, pick) {
     const dow = diff(d) % 7, w = phase(d), p = forceLight ? 4 : w, recovery = p === 4;
     if (dow === 6) return restday();
@@ -75,34 +134,127 @@
     const time = recovery ? 35 : hard ? 60 : 50;
     const keep = forceLight ? "Reduced session for fatigue. Stop early if the warm-up feels unusually difficult. " : recovery ? "Leave at least four clean reps in reserve. " : dayTip(d) + " ";
     if (w === 0 && dow < 3) return P(["Push", "Pull", "Legs"][dow], ["Push", "Pull", "Legs"][dow], "Training history", 0, "Logged", "Use Add exercise below to enter what you actually did. No loads or sets have been assumed.");
-    if (dow === 0) return P("Push strength", "Push", "Upper body", time, effort, keep + "Lead with the upper chest. Leave overhead work for Thursday.", [upper, block("Pressing strength", primer, main("Low-incline dumbbell press", "6\u20138", "Use a low incline and comfortable grip. Keep the elbows slightly in front of the shoulders."), aux("Machine chest press", "8\u201312", "Stop before the shoulders roll forward. Swap for incline push-ups.", 100), aux("Rope triceps pressdown", "10\u201315", "Keep the upper arms quiet and straighten your elbows smoothly.", 60)), core, relax]);
-    if (dow === 1) return P("Pull & grip", "Pull", "Back strength", time, effort, keep + "Use supported pulls so your lower back stays fresh for legs.", [upper, block("Back & arms", primer, neutral, row, aux("Hammer curl", "8\u201312", "Keep wrists neutral and elbows still. Lower slowly."), carry), block("Easy aerobic finish", ride(recovery ? 5 : 10)), relax]);
-    if (dow === 2) return P("Leg strength", "Legs", "Lower body", time, effort, keep + "Keep both heels grounded on squats. Use a stable support for single-leg work.", [lower, block("Lower-body strength", primer, main("Squat", "5\u20136", "Use your familiar squat or a goblet squat. Descend only as far as you can control with feet planted.", 165), aux("Romanian deadlift", "6\u20138", "Hinge at the hips, keeping the weight close. Stop before your back rounds.", 135), aux("Supported split squat", "8 / side", "Start on the less comfortable side. Keep the front foot flat. Match the other side.", 90), aux("Standing calf raise", "10\u201312", "Use a rail for support. Rise and lower slowly through a comfortable range.", 60)), stretch]);
+    const k = trackIndex(d);
+    const upPrep = block("Upper-body prep", prep, [book, reach, book, reach, book][k], [slides, slides, scap, slides, scap][k], upper.items[3]);
+    const legPrep = block("Lower-body prep", prep, [ankles, heel, ankles, hinge, ankles][k], [hips, rocks, hips, sweep, hipCircles][k], lower.items[3]);
+    const dose = (list) => aux(...list[k]);
+    const rounds = recovery ? 1 : 2;
+    const bodyControl = (name, reps, cue, sec = 45) => ({ ...ex(name, rounds + " \xD7 " + reps, cue, sec, rounds), kind: "mobility" });
+    const bird = bodyControl("Bird dog", "6 / side", "From hands and knees extend the opposite arm and leg. Keep hips level. Use legs only if needed.");
+    const tap = bodyControl("Supine heel taps", "8 / side", "Lie on your back with hips and knees bent. Slowly tap one heel down at a time without arching.");
+    const plank = bodyControl("Bent-knee side plank", "15\u201325 s / side", "Elbow under shoulder, knees bent. Lift the hips gently and breathe. Use dead bugs if your shoulder is uncomfortable.");
+    const pressCore = [core.items[0], stable.items[0], tap, bird, core.items[0]][k];
+    if (dow === 0) {
+      const chest = dose([
+        ["Machine chest press", "8\u201312", "Stop before your shoulders roll forward. Use incline push-ups if needed.", 100],
+        ["Dumbbell floor press", "8\u201310", "Set up with light dumbbells. Lower until your upper arms gently touch the floor. Keep wrists above the elbows.", 100],
+        ["Standing cable chest press", "10\u201312", "Use a staggered stance. Keep your ribs down and press both handles forward smoothly.", 90],
+        ["Incline push-up", "8\u201312", "Use a stable high bench. Lower the chest as one unit with elbows angled slightly in.", 90],
+        ["Flat dumbbell bench press", "8\u201310", "Keep your feet planted and use a comfortable elbow angle. Stop short of any shoulder discomfort.", 110]
+      ]);
+      const triceps = dose([
+        ["Rope triceps pressdown", "10\u201315", "Keep your upper arms still and extend smoothly.", 60],
+        ["Single-arm cable pressdown", "10\u201312 / side", "Use one handle. Keep the elbow tucked and match both sides.", 60],
+        ["Rope triceps pressdown", "10\u201315", "Keep your upper arms quiet and let the rope ends separate gently.", 60],
+        ["Straight-bar pressdown", "10\u201312", "Use a comfortable grip and keep elbows by the ribs.", 60],
+        ["Rope triceps pressdown", "10\u201315", "Keep the shoulder still as you straighten the elbow.", 60]
+      ]);
+      return P("Push strength", "Push", "Chest & core", time, effort, keep + "Lead with the upper chest. Leave overhead work for Thursday.", [upPrep, block("Pressing strength", primer, main("Low-incline dumbbell press", "6\u20138", "Use a low incline and comfortable grip. Keep the elbows slightly in front of the shoulders."), chest, triceps), block("Core control", pressCore), relax]);
+    }
+    if (dow === 1) {
+      const pulls = k === 0 ? row : dose([
+        null,
+        ["Seated cable row", "8\u201312", "Keep your torso still and pull toward the lower ribs.", 100],
+        ["Bench-supported one-arm row", "8\u201310 / side", "Brace one hand on a bench. Pull the dumbbell to your hip without twisting.", 100],
+        ["Chest-supported machine row", "8\u201312", "Keep your chest on the pad and allow a comfortable reach between pulls.", 100],
+        ["Chest-supported row", "8\u201310", row.cue, 100]
+      ]);
+      const accessory = dose([
+        ["Hammer curl", "8\u201312", "Keep wrists neutral and elbows still. Lower slowly."],
+        ["Cable biceps curl", "10\u201312", "Stand tall by a low pulley and curl without rocking."],
+        ["Rope face pull", "12\u201315", "Pull a light rope toward eye level, elbows comfortably out. Stop before pinching."],
+        ["Cross-body hammer curl", "10\u201312 / side", "Curl one dumbbell toward the opposite side of your chest. Keep the torso still."],
+        ["Hammer curl", "8\u201312", "Use a neutral grip and lower slowly."]
+      ]);
+      const grip = k === 1 || k === 3 ? aux("Farmer carry", "20 m", "Carry two equal weights, stay tall and breathe. Put the weights down before grip fails.", 60) : carry;
+      return P("Pull & grip", "Pull", "Back strength", time, effort, keep + "Use supported pulls so your lower back stays fresh for legs.", [block("Upper-body prep", prep, k === 2 ? scap : slides, k === 3 ? book : reach, upper.items[3]), block("Back & arms", primer, neutral, pulls, accessory, grip), block("Easy aerobic finish", ride(recovery ? 5 : 10)), relax]);
+    }
+    if (dow === 2) {
+      const hingeWork = dose([
+        ["Romanian deadlift", "6\u20138", "Hinge at the hips with weights near your legs and stop before your back rounds.", 135],
+        ["Dumbbell Romanian deadlift", "8\u201310", "Hold the dumbbells close to your legs. Keep soft knees as your hips move back.", 120],
+        ["Hip thrust", "8\u201310", "Use a stable bench or machine. Drive through the feet and stop when the hips are straight.", 120],
+        ["Supported single-leg Romanian deadlift", "8 / side", "Hold a rail, hinge from one hip and keep both hips level. Start with body weight.", 120],
+        ["Romanian deadlift", "6\u20138", "Use the same range as in the first block. Keep the load close to the legs.", 135]
+      ]);
+      const single = dose([
+        ["Supported split squat", "8 / side", "Use a support. Keep the front foot flat and match both sides.", 90],
+        ["Supported reverse lunge", "8 / side", "Hold a rail. Step back only as far as you can keep the front foot planted.", 90],
+        ["Low step-up", "8 / side", "Choose a low platform and use a rail. Step down slowly.", 90],
+        ["Leg press", "10\u201312", "Keep the feet planted and the back supported. Use a range you can control.", 100],
+        ["Supported split squat", "8 / side", "Use the same stance as the first block and match both sides.", 90]
+      ]);
+      const calves = k === 1 || k === 3 ? aux("Seated calf raise", "12\u201315", "Move slowly through comfortable ankle range without bouncing.", 60) : aux("Standing calf raise", "10\u201312", "Use a rail. Rise and lower slowly through a comfortable range.", 60);
+      return P("Leg strength", "Legs", "Squat & hinge", time, effort, keep + "Use the same squat setup each block. Keep both heels down and match sides.", [legPrep, block("Lower-body strength", primer, main("Squat", "5\u20136", "Use your familiar squat or a goblet squat. Descend only as far as you can control with feet planted.", 165), hingeWork, single, calves), stretch]);
+    }
     if (dow === 3) {
       const variant = pick === "A" || pick === "B" ? pick : defaultVariant(d);
-      const b = variant === "B", n = recovery ? 1 : hard ? 3 : 2;
-      const rounds = recovery ? 1 : 2;
+      const b = variant === "B", n = recovery ? 1 : hard ? 3 : 2, swap = shoulderMix(k, b);
       const effortText = recovery ? "Keep at least 4 good reps in reserve." : hard ? "Leave 2 good reps on presses and 1\u20132 on isolation sets. No grinding." : p === 2 ? "Keep 2 good reps in reserve." : "Finish with 3 good reps left.";
-      const prescription = (name, reps, how, pause, tag) => ({ ...ex(name, n + " \xD7 " + reps, how, pause, n), tag });
+      const prescription = (name, reps, how, pause, tag) => {
+        const count = tag === "Main press" && p === 2 ? 3 : n;
+        return { ...ex(name, count + " \xD7 " + reps, how, pause, count), tag };
+      };
       const press = b ? prescription("Neutral-grip machine shoulder press", "8\u201310", "Use a backrest and palms facing each other. Keep your ribs down, elbows slightly forward and range pain-free. If overhead work pinches, skip it.", 120, "Main press") : prescription("Half-kneeling landmine press", "6\u20138 / side", "Pad the knee on the pressing side. Brace, press forward and up, and avoid arching. Match both sides. Rest after both arms. Use a standing split stance if kneeling is uncomfortable.", 150, "Main press");
       const side = b ? prescription("Seated dumbbell lateral raise", "12\u201315", "Raise slightly forward of your sides. Keep your neck relaxed and lower over two seconds. Stop before shrugging.", 75, "Side and rear delts") : prescription("Cable lateral raise", "12\u201315 / side", "Use the low pulley and a soft elbow. Lift slightly forward of your side, with no swing. Stop below any painful range. Rest after both arms.", 75, "Side and rear delts");
-      const rear = b ? prescription("Chest-supported rear-delt row", "10\u201312", "Lie chest-down on an incline bench. Row toward the upper ribs with elbows comfortably out. Pause without shrugging.", 90) : prescription("Reverse pec deck", "12\u201315", "Keep the chest supported, elbows soft and shoulders relaxed. Open until the upper arms line up with your torso. Pause briefly.", 75);
-      const curl = b ? prescription("Rope hammer curl", "10\u201312", "Use a low cable. Keep thumbs up and elbows still. Switch to the triceps movement after each set.", 30, "Arm pair \xB7 alternate sets") : prescription("Dumbbell biceps curl", "8\u201312", "Turn palms up smoothly. Lower without swinging. Log the load per hand. Move to the pressdown after each set.", 30, "Arm pair \xB7 alternate sets");
-      const tri = b ? prescription("Single-arm cable triceps pressdown", "10\u201312 / side", "Keep your upper arm at your side. Use a single handle and match both arms. Rest after both sides, then repeat the curl.", 90) : prescription("Rope triceps pressdown", "10\u201315", "Keep elbows close to the ribs. Extend without rocking, then return slowly. Rest before the next curl.", 90);
-      const warm = ex("Light press rehearsal", recovery ? "1 \xD7 8" : "2 \xD7 8, 5 reps", "Rehearse the selected press. Use a very light first set" + (recovery ? "." : " and a slightly heavier second set. ") + (b ? "" : " Count reps per side.") + " These do not count as working sets. Stop if the shoulder pinches.", 60, recovery ? 1 : 2);
-      const prepShoulder = block("Mobility & warm-up", prep, book, slides, upper.items[3], ex("Band external rotation", "10 / side", "Elbow tucked at your side. Rotate the forearm out through a comfortable range with a light band. Keep your shoulder relaxed."));
-      const trunk = b ? block(
+      const rear = swap?.rear ? prescription(...swap.rear, b ? 90 : 75) : b ? prescription("Chest-supported rear-delt row", "10\u201312", "Lie chest-down on an incline bench. Row toward the upper ribs with elbows comfortably out. Pause without shrugging.", 90) : prescription("Reverse pec deck", "12\u201315", "Keep the chest supported, elbows soft and shoulders relaxed. Open until the upper arms line up with your torso. Pause briefly.", 75);
+      const curl = swap ? prescription(...swap.pair[0], 30, "Arm pair \xB7 alternate sets") : b ? prescription("Rope hammer curl", "10\u201312", "Use a low cable. Keep thumbs up and elbows still. Switch to the triceps movement after each set.", 30, "Arm pair \xB7 alternate sets") : prescription("Dumbbell biceps curl", "8\u201312", "Turn palms up smoothly. Lower without swinging. Log the load per hand. Move to the pressdown after each set.", 30, "Arm pair \xB7 alternate sets");
+      const tri = swap ? prescription(...swap.pair[1], 90) : b ? prescription("Single-arm cable triceps pressdown", "10\u201312 / side", "Keep your upper arm at your side. Use a single handle and match both arms. Rest after both sides, then repeat the curl.", 90) : prescription("Rope triceps pressdown", "10\u201315", "Keep elbows close to the ribs. Extend without rocking, then return slowly. Rest before the next curl.", 90);
+      const warm = ex("Light press rehearsal", recovery ? "1 \xD7 8" : "8 then 5 reps", "Rehearse the selected press. Use a very light first set" + (recovery ? "." : " and a slightly heavier second set. ") + (b ? "" : " Count reps per side.") + " These do not count as working sets. Stop if the shoulder pinches.", 60, recovery ? 1 : 2);
+      const prepShoulder = block("Mobility & warm-up", prep, k === 2 || k === 4 ? reach : book, slides, k === 3 ? scap : upper.items[3], ex("Band external rotation", "10 / side", "Elbow tucked at your side. Rotate the forearm out through a comfortable range with a light band. Keep your shoulder relaxed."));
+      const baseTrunk = b ? block(
         "Core \xB7 " + rounds + (rounds === 1 ? " round" : " rounds"),
         ex("Bird dog", rounds + " \xD7 6 / side", "From hands and knees extend opposite arm and leg. Pause for two seconds without twisting. Use legs only if the shoulder is uncomfortable.", 40, rounds),
         ex("Suitcase carry", rounds + " \xD7 20 m / side", "Walk slowly with one dumbbell. Keep your shoulders level and ribs over your hips. Breathe normally. Rest after switching sides.", 60, rounds)
       ) : block("Core \xB7 " + rounds + (rounds === 1 ? " round" : " rounds"), recovery ? core.items[0] : bug, recovery ? stable.items[0] : anti);
+      const trunk = k === 0 || k === 4 ? baseTrunk : block("Core \xB7 " + rounds + (rounds === 1 ? " round" : " rounds"), ...b ? [null, [bird, stable.items[0]], [tap, carry], [bird, carry]][k] : [null, [tap, carry], [core.items[0], stable.items[0]], [plank, core.items[0]]][k]);
       const desc = (forceLight ? "Reduced session. " : "") + effortText + " Rest " + (b ? "2 min" : "2\xBD min") + " after the press, 75\u201390 s after raises and rear delts. Alternate one curl set with one triceps set. Allow 30 s to switch and 90 s after the pair. Stop any painful lift.";
-      return { ...P("Shoulders & arms", "Delts & arms", "Variation " + variant + " + core", recovery ? 35 : hard ? 65 : 50, recovery ? "Easy" : hard ? "Hard" : "Moderate", desc, [prepShoulder, block("Shoulder & arm strength", warm, press, side, rear, curl, tri), trunk, relax]), variant, workSets: n * 5 };
+      return { ...P("Shoulders & arms", "Delts & arms", "Variation " + variant + " + core", recovery ? 35 : hard ? 65 : 50, recovery ? "Easy" : hard ? "Hard" : "Moderate", desc, [prepShoulder, block("Shoulder & arm strength", warm, press, side, rear, curl, tri), trunk, relax]), variant, workSets: press.sets + 4 * n, optionHints: swap?.rear ? ["Cable raises + fly", "DB raises + fly"] : ["Cable + pec deck", "Dumbbells + row"] };
     }
-    if (dow === 4) return P("Cardio & mobility", "Mobility", "Aerobic base", recovery ? 35 : [45, 45, 45, 45, 35][p], "Easy", (recovery ? keep : "") + "Walk or cycle at a pace that allows full sentences. Focus on smooth movement. Take a rest day if fatigue persists.", [block("Warm-up", prep), block("Conversational pace", ride([25, 25, 25, 25, 15][p])), limber, stretch]);
-    const speed = recovery ? block("Footwork", march) : block("Speed practice", march, ex("Bike accelerations", [0, 4, 4, 3][p] + " \xD7 6 s", "Stay seated. Use enough resistance for smooth control. Aim for 7/10 effort. Pedal easily for 90\u2013120 s between efforts. Stop if speed drops. The guide has a running option.", 100));
-    const light = (name, range2, cue) => ex(name, (recovery ? "1" : "2") + " \xD7 " + range2, cue, 75, recovery ? 1 : 2);
-    return P("Speed & balance", "Athletic", "Athletic skills", recovery ? 35 : 50, recovery ? "Easy" : "Moderate", (recovery ? keep : "") + "Work on speed while fresh. Keep three reps in reserve on strength work. If legs are sore or movement feels off, choose easy cycling and mobility only.", [lower, speed, block("Full-body practice", light("Low step-up", "8 / side", "Use a low box and support. Step down slowly with control. Substitute a glute bridge if the ankle is uncomfortable."), light("Incline push-up", "8\u201312", "Use a high support. Keep the trunk steady and shoulders comfortable."), light("Cable row", "10\u201312", row.cue), light("Suitcase carry", "20 m / side", carry.cue)), block("Steady finish", ride(recovery ? 5 : 10)), stretch]);
+    if (dow === 4) return friday(d, recovery);
+    const speed = recovery ? block("Footwork", march) : block("Speed practice", march, ex("Bike accelerations", (p === 1 ? 3 : p === 2 ? 4 : k === 0 ? 3 : 4) + " \xD7 6 s", "Stay seated and in control. Use about 7/10 effort. Pedal easily for 90\u2013120 seconds between efforts. Stop if speed drops. Skip when tired.", 100));
+    const light = (name, range2, cue) => ex(name, rounds + " \xD7 " + range2, cue, 75, rounds);
+    const balance = bodyControl("Supported single-leg balance", "15\u201325 s / side", "Stand next to a rail and lift one foot slightly. Keep eyes open and use fingertips for balance.");
+    const lateral = light("Lateral step-up", "8 / side", "Stand next to a low, stable step and hold a rail. Step up sideways, then lower slowly. Use a forward step if needed.");
+    const step = light("Low step-up", "8 / side", "Use a low box and support. Step down slowly. Substitute a glute bridge if the ankle is uncomfortable.");
+    const glutes = light("Glute bridge", "10\u201312", bridge.cue);
+    const push = light("Incline push-up", "8\u201312", "Use a high support. Keep the trunk steady and shoulders comfortable.");
+    const pull = light("Cable row", "10\u201312", row.cue);
+    const band = light("Standing band row", "12", "Anchor a light band at chest level and draw both elbows back while staying tall.");
+    const sets = [
+      [step, push, pull, carry],
+      [step, push, band, balance],
+      [glutes, push, pull, stable.items[0]],
+      [lateral, push, band, carry],
+      [step, push, pull, plank]
+    ][k];
+    const alternate = p === 2 || recovery;
+    const practice = alternate ? [k === 3 ? glutes : k === 1 ? lateral : step, balance, [bird, tap, core.items[0], stable.items[0], bird][k]] : sets;
+    return P(
+      recovery ? "Balance & mobility" : "Speed & balance",
+      "Athletic",
+      alternate ? "Balance & core" : "Athletic skills",
+      recovery ? 30 : 45,
+      recovery ? "Easy" : "Moderate",
+      (recovery ? keep : "Keep three good reps in reserve on strength work. ") + "Use support for balance. If legs are sore or movement feels off, choose easy cycling and mobility only.",
+      [
+        block("Movement prep", prep, ankles, k === 3 ? hinge : hips, k === 1 ? hipCircles : lower.items[3]),
+        speed,
+        block(alternate ? "Balance & core" : "Full-body practice", ...practice),
+        block("Steady finish", ride(recovery ? 5 : 10)),
+        stretch
+      ]
+    );
   }
   var $ = (s) => document.querySelector(s);
   var paths = {
@@ -190,16 +342,16 @@
       let a = actual(d);
       return btn("day:" + d, '<span class="line"><span>' + fmt(d, { weekday: "short" }) + " <b>" + fmt(d, { day: "numeric" }) + "</b></span>" + (done(d) ? '<i class="check">' + ic("tick", 13) + "</i>" : d === today ? '<i class="dot"></i>' : "") + "</span><strong>" + a.short + "</strong>", "day" + (d === day ? " chosen" : ""), 'aria-pressed="' + (d === day) + '"');
     }).join("");
-    return '<div class="heading row"><div><div class="eyebrow accent"><span class="dash"></span> ' + (w ? "Block " + (blockIndex(day) + 1) + " &nbsp; / &nbsp; Week " + w + " of 4" : "Training history") + '</div><h1>Training overview</h1></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("prev", ic("left", 16), "icon", 'aria-label="Previous week" ' + (!week(day) ? "disabled" : "")) + "<b>" + range(ds) + "</b>" + icon("next", "right", "Next week") + '</div></div></div><section class="days" aria-label="Weekly training">' + sessions + '</section><div class="grid"><div class="col"><section class="hero">' + art + '<div class="heroText"><div class="eyebrow"><span class="lightDot"></span> ' + status(day) + " &nbsp; / &nbsp; " + p.focus + "</div><h2>" + p.title + '</h2><div class="meta">' + (p.time ? "<span>" + ic("time", 17) + p.time + " min</span><span>" + ic("signal", 17) + p.level + "</span><span>" + ic("layers", 17) + p.blocks.length + " blocks</span>" : "<span>" + labelDate(day) + "</span>") + "</div>" + (p.blocks.length ? btn(completed ? "finish" : blocker ? "checkin" : day > today || up ? "work" : "begin", ic(completed ? "note" : day > today ? "down" : "play", 16) + right, "primary") : history2 ? btn("finish", ic("note") + " Session log", "primary") : btn("nextday", "Next session " + ic("arrow"), "primary")) + "</div></section>" + workout(p, rec, completed) + sessionLog(day) + '</div><aside class="col"><section class="card weekly"><div class="row"><h2>Weekly progress</h2>' + ic("chart", 19) + '</div><div class="ringWrap"><div class="ring" style="--done:' + n * 60 + 'deg"><div><strong>' + n + '<small> / 6</small></strong><span>sessions</span></div></div><div><div class="big">' + Math.round(n / 6 * 100) + "%</div><b>Complete</b><p>" + (n === 6 ? "All sessions logged" : 6 - n + " session" + (n === 5 ? "" : "s") + " remaining") + '</p></div></div><div class="row rule"><span>' + phaseNames(day)[w] + "</span>" + btn("guide", "View plan " + ic("arrow", 15), "link") + "</div></section>" + checkCard(p, rec, completed) + '<section class="card cycle"><div class="row"><h2>Training cycle</h2>' + ic("pulse", 20) + "</div><p>" + (rec.ready === "tired" ? phaseTips(day)[4] : dayTip(day)) + "</p>" + cyclePlot(day) + '</section><section class="card"><div class="row"><h2>Body metrics</h2>' + btn("progress", "View all " + ic("arrow", 14), "link") + "</div>" + ["weight", "waist", "chest", "fat"].map((k) => {
+    return '<div class="heading row"><div><div class="eyebrow accent"><span class="dash"></span> ' + (w ? "Week " + (trainingWeek(day) + 1) + " &nbsp; / &nbsp; " + phaseNames(day)[w] : "Training history") + '</div><h1>Training overview</h1></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("prev", ic("left", 16), "icon", 'aria-label="Previous week" ' + (!week(day) ? "disabled" : "")) + "<b>" + range(ds) + "</b>" + icon("next", "right", "Next week") + '</div></div></div><section class="days" aria-label="Weekly training">' + sessions + "</section>" + (w ? '<div class="weekRibbon"><div><b>' + track(day)[0] + "</b><small>" + fmt(day, { weekday: "short", day: "numeric", month: "short" }) + " \xB7 " + (rec.ready === "tired" ? "Reduced" : phaseNames(day)[w]) + "</small></div>" + btn("road:" + day, "View plan " + ic("arrow", 14), "link") + "</div>" : "") + '<div class="grid"><div class="col"><section class="hero">' + art + '<div class="heroText"><div class="eyebrow"><span class="lightDot"></span> ' + status(day) + " &nbsp; / &nbsp; " + p.focus + "</div><h2>" + p.title + '</h2><div class="meta">' + (p.time ? "<span>" + ic("time", 17) + p.time + " min</span><span>" + ic("signal", 17) + p.level + "</span><span>" + ic("layers", 17) + p.blocks.length + " blocks</span>" : "<span>" + labelDate(day) + "</span>") + "</div>" + (p.blocks.length ? btn(completed ? "finish" : blocker ? "checkin" : day > today || up ? "work" : "begin", ic(completed ? "note" : day > today ? "down" : "play", 16) + right, "primary") : history2 ? btn("finish", ic("note") + " Session log", "primary") : btn("nextday", "Next session " + ic("arrow"), "primary")) + "</div></section>" + workout(p, rec, completed) + sessionLog(day) + '</div><aside class="col"><section class="card weekly"><div class="row"><h2>Weekly progress</h2>' + ic("chart", 19) + '</div><div class="ringWrap"><div class="ring" style="--done:' + n * 60 + 'deg"><div><strong>' + n + '<small> / 6</small></strong><span>sessions</span></div></div><div><div class="big">' + Math.round(n / 6 * 100) + "%</div><b>Complete</b><p>" + (n === 6 ? "All sessions logged" : 6 - n + " session" + (n === 5 ? "" : "s") + " remaining") + '</p></div></div><div class="row rule"><span>' + phaseNames(day)[w] + "</span>" + btn("road:" + day, "View plan " + ic("arrow", 15), "link") + "</div></section>" + checkCard(p, rec, completed) + '<section class="card cycle"><div class="row"><h2>Training cycle</h2>' + ic("pulse", 20) + "</div><p>" + (rec.ready === "tired" ? phaseTips(day)[4] : dayTip(day)) + "</p>" + cyclePlot(day) + '</section><section class="card"><div class="row"><h2>Body metrics</h2>' + btn("progress", "View all " + ic("arrow", 14), "link") + "</div>" + ["weight", "waist", "chest", "fat"].map((k) => {
       let v = values(k).at(-1);
       return '<div class="row rule"><span>' + metrics[k][0] + "</span><b>" + (v ? v[1] + " " + metrics[k][1] : "\u2014") + "</b></div>";
     }).join("") + "</section></aside></div>";
   }
   function cyclePlot(d) {
-    const start = blockStart(d), heights = blockIndex(d) === 0 ? [0, 94, 94, 65, 36] : [0, 62, 80, 65, 36];
+    const start = blockStart(d), heights = blockIndex(d) === 0 ? [0, 94, 94, 65, 36] : [0, 58, 76, 94, 36];
     return '<div class="cyclePlot">' + [1, 2, 3, 4].map((i) => {
       const begin2 = add(start, (i - 1) * 7);
-      return btn("day:" + begin2, '<span style="height:' + heights[i] + '%"></span>W' + i, phase(d) === i ? "current" : "", 'title="' + phaseNames(begin2)[i] + " \xB7 " + fmt(begin2) + '"');
+      return btn("day:" + begin2, '<span style="height:' + heights[i] + '%"></span>W' + (blockIndex(d) * 4 + i), phase(d) === i ? "current" : "", 'title="' + phaseNames(begin2)[i] + " \xB7 " + fmt(begin2) + '"');
     }).join("") + "</div><small>Planned effort \xB7 Weeks start Thursday</small>";
   }
   function lockedVariant(d) {
@@ -209,7 +361,7 @@
   function variationPicker(p) {
     if (!p.variant) return "";
     const locked = lockedVariant(day);
-    return '<div class="variation"><div class="row"><b>Variation ' + p.variant + "</b><small>" + p.workSets + ' working sets + core</small></div><div class="vOptions">' + [["A", "Landmine press", "Cable + pec deck"], ["B", "Machine press", "Dumbbells + row"]].map(([key, title, subtitle]) => btn("variant:" + key, "<i>" + key + "</i><span>" + title + "<small>" + subtitle + "</small></span>", key === p.variant ? "sel" : "", 'aria-pressed="' + (key === p.variant) + '" ' + (locked ? "disabled" : ""))).join("") + "</div><small>" + (locked ? "Saved lifts keep their variation." : "Choose one for this date. Warm up first and use a pain-free range.") + "</small></div>";
+    return '<div class="variation"><div class="row"><b>Variation ' + p.variant + "</b><small>" + p.workSets + ' working sets + core</small></div><div class="vOptions">' + [["A", "Landmine press", p.optionHints[0]], ["B", "Machine press", p.optionHints[1]]].map(([key, title, subtitle]) => btn("variant:" + key, "<i>" + key + "</i><span>" + title + "<small>" + subtitle + "</small></span>", key === p.variant ? "sel" : "", 'aria-pressed="' + (key === p.variant) + '" ' + (locked ? "disabled" : ""))).join("") + "</div><small>" + (locked ? "Saved lifts keep their variation." : "Choose one for this date. Warm up first and use a pain-free range.") + "</small></div>";
   }
   function peakCheck() {
     return '<p class="peakCheck">Train hard only if your last moderate session and the following 24 hours were symptom-free. Stop for pain, wheezing, chest discomfort or unusual breathlessness.</p>';
@@ -224,7 +376,7 @@
   function workout(p, r, c) {
     if (!p.blocks.length) return '<section class="card plan"><h2>' + labelDate(day) + "</h2><p>" + p.desc + "</p>" + (r.notes ? "<p>" + esc(r.notes) + "</p>" : "") + "</section>";
     const all = p.blocks.flatMap((b) => b.items), check = Object.values(r.items || {}).filter((x) => x.done).length, can = day <= today && !paused(day);
-    return '<section class="card plan" id="work"><div class="row"><h2>Session plan</h2><span class="count">' + (day > today ? all.length + " exercises" : check + " / " + all.length + " done") + "</span></div>" + variationPicker(p) + "<p>" + p.desc + "</p>" + (p.level === "Hard" && !c && !paused(day) ? peakCheck() : "") + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : "") + p.blocks.map((b, i) => '<div class="block"><h3><em>' + String(i + 1).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => {
+    return '<section class="card plan" id="work"><div class="row"><h2>Session plan</h2><span class="count">' + (day > today ? all.length + " exercises" : check + " / " + all.length + " done") + "</span></div>" + variationPicker(p) + "<p>" + p.desc + "</p>" + (p.level === "Hard" && !c && !paused(day) ? peakCheck() : "") + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : "") + (mobilityCheck(day) ? '<div class="checkRange"><div><b>Mobility check</b><small>After warming up, measure ankle reach, forward bend and overhead reach.</small></div>' + (can ? btn("range:" + day, "Log range", "soft") : "") + "</div>" : "") + p.blocks.map((b, i) => '<div class="block"><h3><em>' + String(i + 1).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => {
       const id = idFor(i, j), v = r.items?.[id] || {}, checked = v.done;
       const rows = r.records?.["p" + id]?.rows;
       const quick = can && !c && rows?.length ? '<div class="repeatset">' + (rows.length > 1 ? btn("undoSet:" + id, "Undo last set", "link") : "") + btn("repeatSet:" + id, ic("plus", 15) + "Repeat last " + (["speed", "cardio"].includes(r.records["p" + id].kind) ? "interval" : "set"), "soft") + "</div>" : "";
@@ -274,18 +426,20 @@
   var ref = (url, title) => '<a rel="noreferrer" target="_blank" href="' + url + '">' + title + " \u2197</a>";
   function guide() {
     let rows = [
-      ["Shoulders & arms \xB7 A or B", "Choose one Thursday session. A combines a landmine press, cable side raises and reverse pec deck. B uses a supported machine press, seated raises and a rear-delt row. Alternate by week or repeat a pain-free favourite. Do one biceps set, switch in about 30 seconds, do one triceps set and rest 90 seconds. Repeat for the listed number of sets."],
+      ["Shoulders & arms \xB7 A or B", "A starts with a landmine press and cable raises. B uses a supported machine press and seated raises. Rear delts, arms and core rotate by block. The suggested starting press changes across blocks. Choose one comfortable option before logging. Do one biceps set, switch in about 30 seconds, do one triceps set and rest 90 seconds. Repeat for the listed number of sets."],
       ["After time off", "Before hard sessions, tolerate 10\u201320 minutes of moderate activity and check your response for 24 hours. If breathing symptoms or chest discomfort occur, stop and seek medical review. Resume with easy sessions and build up gradually."],
-      ["After the opening block", "Weeks 5\u20138 use foundation, build, steady and recovery. These four weeks then repeat. Keep Friday easy and Saturday controlled. Never double up missed sessions."],
-      ["Progress your lifts", "For the first four weeks use a familiar, pain-free variation. Finish the set while the target number of good reps still feels possible. Once every set reaches the top of its range at that effort on two exposures, add the smallest available weight next time. Change one variable at a time."],
+      ["How the weeks fit together", "After the opening peak, each block goes from base to build to intense to recovery. Keep Friday easy, Saturday controlled and Sunday free. After week 20, blocks 2\u20135 rotate again. Review your log first and reduce effort if recovery is poor."],
+      ["Progress your lifts", "Compare the same incline press, neutral-grip pulldown and squat across blocks. Start unfamiliar movements light. Finish the set while the target number of good reps still feels possible. Once every set reaches the top of its range at that effort on two exposures, add the smallest available weight next time. Change one variable at a time."],
       ["When to take it easier", "One unusually tiring day? Choose Fatigued in Workouts. If your usual weights feel markedly harder twice and sleep or soreness is also worse, use lighter days early or rest. A fourth-week deload is a trial schedule. Skip painful movements. Missed workouts do not need doubling up."],
       ["Build speed safely", "Begin with controlled bike accelerations before Saturday\u2019s full-body work. For running speed, first tolerate easy jogging and drills without ankle symptoms, limping or breathing trouble during or the following day. Then replace the bike efforts with 4 \xD7 10 m accelerations at about 70\u201380% on a clear, level surface after a dynamic warm-up and two easy build-ups. Leave space to slow down. Walk back and rest 90\u2013120 seconds. Add one rep in a later week only if form stays smooth. Skip these efforts on recovery weeks."],
       ["Develop endurance", "Keep Friday and the steady portions of Tuesday and Saturday conversational. Use the same mode for distance checks. As capacity builds, add short brisk walks on other days as tolerated. The gym cardio plan is a starting dose. A longer-term target for adults is 150 minutes of moderate activity a week including brisk walks."],
       ["Build mobility and core control", "Use active mobility before lifting and gentle holds after warming up. Breathe during holds. Start with the less comfortable side and match the other side. Add a slow rep or five seconds to controlled core work before increasing resistance. Stop before form breaks."],
-      ["Recheck every two weeks", "Use Progress to record a comfortable five-rep lift, bike cadence, distance in 20 minutes, ankle reach, toe gap, overhead reach and side plank. Compare similar efforts and conditions. Review the trend after every second Wednesday. For strength, compare like sets with equal effort and range. Keep the recovery week easy."],
+      ["Every second week", "Compare Friday mobility readings under similar conditions. Use the logbook to compare familiar lifts at similar effort and range. Keep the recovery week easy. Never double up missed sessions."],
       ["When to stop", "If wheezing, unusual breathlessness, dizziness or chest discomfort returns, stop training and seek medical assessment. Severe breathing trouble or a currently tight or heavy chest needs emergency care. Avoid loads that aggravate joint pain. Get persistent or worsening shoulder or ankle symptoms assessed."]
     ];
-    return intro("Plan guide", "Push on Monday, pull on Tuesday, legs on Wednesday and shoulders, arms and core on Thursday. A lighter Friday, athletic Saturday and full rest on Sunday. Your calendar runs Monday to Sunday. Training intensity changes on Thursday, starting " + labelDate(launch) + ".") + fortnight() + '<div class="grid equal"><div class="card"><h2>Six-day routine</h2>' + weekDays(add(first, 7)).map((d) => '<div class="row rule"><span>' + fmt(d, { weekday: "long" }) + "</span>" + btn("day:" + d, actual(d).title + " " + ic("arrow", 14), "link") + "</div>").join("") + '</div><div class="card"><h2>First four weeks</h2>' + [1, 2, 3, 4].map((i) => '<div class="history">' + btn("day:" + add(launch, 7 * (i - 1)), "0" + i + " &nbsp; " + phaseNames(launch)[i] + " \xB7 " + fmt(add(launch, 7 * (i - 1))) + ic("arrow", 13), "link") + "<p>" + phaseTips(launch)[i] + "</p></div>").join("") + '</div></div><div class="review">' + rows.map(([t, v]) => '<article class="card"><h2>' + t + "</h2><p>" + v + "</p></article>").join("") + '<section class="card"><h2>Training references</h2><p>Exercise choices and the four-week structure are coaching suggestions. These sources support the general principles.</p><div class="refs">' + [
+    return intro("Training plan", "Training weeks run Thursday to Wednesday. Your workout calendar shows Monday to Sunday. Tap a week below, then a day to open its exercises.") + roadmap() + rangeCheck() + '<div class="review">' + rows.map(([t, v]) => '<article class="card"><h2>' + t + "</h2><p>" + v + "</p></article>").join("") + '<section class="card"><h2>Training references</h2><p>Exercise choices and the four-week structure are coaching suggestions. These sources support the general principles.</p><div class="refs">' + [
+      ["https://pubmed.ncbi.nlm.nih.gov/35438660/", "Exercise variation \xB7 Systematic review"],
+      ["https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20546848", "Mayo Clinic \xB7 Stretching"],
       ["https://pubmed.ncbi.nlm.nih.gov/39903375/", "Sports Medicine \xB7 Paired sets"],
       ["https://www.orthoinfo.org/bodypart/shoulder/rotator-cuff-and-shoulder-conditioning-program/", "AAOS \xB7 Shoulder exercises"],
       ["https://acsm.org/resistance-training-guidelines-update-2026/", "ACSM \xB7 Strength training"],
@@ -371,7 +525,7 @@
   function go(to, d) {
     if (to === "food") foodDate = d || today;
     else if (d) day = d;
-    if (location.hash === "#food" && to !== "food" || location.hash === "#workout" && to !== "home") history.replaceState(null, "", location.pathname + location.search);
+    if (location.hash === "#plan" && to !== "guide" || location.hash === "#food" && to !== "food" || location.hash === "#workout" && to !== "home") history.replaceState(null, "", location.pathname + location.search);
     page = to;
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -396,6 +550,7 @@
     const b = e.target.closest("[data-go]");
     if (!b) return;
     const [a, v] = b.dataset.go.split(":");
+    if (a === "guide" && page !== "guide") focusWeek = Math.max(0, trainingWeek(page === "home" ? day : today));
     if (Object.hasOwn(pages, a)) return go(a, ["home", "dash", "food"].includes(a) ? today : null);
     switch (a) {
       case "day":
@@ -594,7 +749,7 @@
     const past = Object.values(r.records || {}), logged = past.reduce((a, b) => a + b.rows.length, 0);
     const dist = p.variant ? [p.time - 20, 10, 10] : [0, 0, 0];
     if (!p.variant) for (let { title, items } of p.blocks) {
-      const z = /Strength|lifts|Assistance|Core|speed practice|Back & arms|Trunk control|Full-body practice/i.test(title) ? 1 : /pace|aerobic|steady finish/i.test(title) ? 0 : 2;
+      const z = /Strength|lifts|Assistance|Core|speed practice|Back & arms|Trunk control|Full-body practice|Footwork/i.test(title) ? 1 : /pace|aerobic|steady finish/i.test(title) ? 0 : 2;
       dist[z] += items.length;
     }
     const sum = dist.reduce((a, b) => a + b, 0) || 1, colors = ["var(--accent)", "var(--tone)", "var(--cool)"];
@@ -604,7 +759,7 @@
     const records = Object.values(db.logs).reduce((a, l) => a + Object.values(l.records || {}).reduce((a2, s) => a2 + s.rows.length, 0), 0);
     const box = (label, sym, metric, unit) => "<span>" + ic(sym, 16) + "<small>" + label + "</small><strong>" + metric + " <em>" + unit + "</em></strong></span>";
     const latest = (k) => values(k).at(-1)?.[1] ?? "\u2014";
-    return (!db.profile?.name ? '<section class="card row onboarding"><span>Set up your training history</span>' + btn("import", "Import starting file", "primary") + "</section>" : "") + '<div class="tiles"><section class="hero banner"><div class="runner"></div><div class="heroText"><div class="greet">Welcome back, ' + esc(db.profile?.name || "athlete") + "</div><h1>" + p.title + '</h1><div class="info">' + (p.time ? p.time + " min &nbsp;\xB7&nbsp; " + p.level + " &nbsp;\xB7&nbsp; " + (p.variant ? "Variation " + p.variant : p.blocks.length + " blocks") : "Weekly rest") + "</div>" + btn(r.done || paused(d) || !p.time || db.active?.day === d ? "home" : "begin", ic("play", 14) + ready, "primary") + '<div class="vitals">' + box("Weight", "weight", latest("weight"), "kg") + box("Waist", "target", latest("waist"), "in") + box("Chest", "pulse", latest("chest"), "in") + '</div></div></section><section class="card dial"><div class="row"><h2>Weekly activity</h2>' + icon("home", "right", "Open weekly plan") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + triple + "</svg><strong>" + Math.round(n / 6 * 100) + '%</strong></div><div class="triplet">' + statistic("All", n + "/6", colors[0]) + statistic("Lifting", str + "/4", colors[1]) + statistic("Skills", moves + "/2", colors[2]) + '</div></section><section class="card dial"><div class="row"><h2>Session split</h2>' + icon("home", "right", "View session split") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + circle(60, 1, "#ffffff0e", 19) + times + "</svg><strong>" + (p.time ? p.time : "Off") + "<small>" + (p.time ? "min" : "") + '</small></strong></div><div class="triplet">' + (p.variant ? ["Lifting", "Core", "Mobility"] : ["Cardio", "Work", "Prep"]).map((name, i) => statistic(name, dist[i] + (p.variant ? "m" : " drills"), colors[i])).join("") + "</div></section></div>" + foodStrip() + '<div class="tiles second"><section class="card chartBox"><div class="row"><h2>' + ic("pulse") + " Recovery</h2>" + btn("well", "Check in " + ic("plus", 14), "link") + '</div><p>Sleep \xB7 last 7 days</p><div class="reading">' + (r.sleep != null ? r.sleep + " h" : "\u2014") + " <small>" + (r.sleep != null ? "last night" : "No sleep entry today") + '</small></div><div class="slp">' + days.map((x) => '<div><i style="height:' + Math.min((log(x).sleep || 0) * 8 + 2, 100) + "%;" + (log(x).sleep ? "" : "background:#44454a") + '"></i>' + fmt(x, { weekday: "short" }) + "</div>").join("") + "</div><p>Energy " + (r.energy ?? "\u2014") + "/5 &nbsp;\xB7&nbsp; Soreness " + (r.soreness ?? "\u2014") + '/10</p></section><section class="card chartBox"><div class="row"><h2>Training cycle</h2>' + btn("guide", "Plan " + ic("arrow", 14), "link") + "</div><p>" + phaseNames(d)[w] + " \xB7 Week " + w + "/4</p>" + cyclePlot(d) + '<p class="extra">' + (blockIndex(d) === 0 ? "Two peak weeks, one steady week and one recovery week." : "Foundation, build, steady and recovery.") + '</p></section><section class="card chartBox upcoming"><div class="row"><h2>Upcoming workouts</h2>' + btn("home", "All " + ic("arrow", 14), "link") + "</div>" + [1, 2, 3].map((i) => {
+    return (!db.profile?.name ? '<section class="card row onboarding"><span>Set up your training history</span>' + btn("import", "Import starting file", "primary") + "</section>" : "") + '<div class="tiles"><section class="hero banner"><div class="runner"></div><div class="heroText"><div class="greet">Welcome back, ' + esc(db.profile?.name || "athlete") + "</div><h1>" + p.title + '</h1><div class="info">' + (p.time ? p.time + " min &nbsp;\xB7&nbsp; " + p.level + " &nbsp;\xB7&nbsp; " + (p.variant ? "Variation " + p.variant : p.blocks.length + " blocks") : "Weekly rest") + "</div>" + btn(r.done || paused(d) || !p.time || db.active?.day === d ? "home" : "begin", ic("play", 14) + ready, "primary") + '<div class="vitals">' + box("Weight", "weight", latest("weight"), "kg") + box("Waist", "target", latest("waist"), "in") + box("Chest", "pulse", latest("chest"), "in") + '</div></div></section><section class="card dial"><div class="row"><h2>Weekly activity</h2>' + icon("home", "right", "Open weekly plan") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + triple + "</svg><strong>" + Math.round(n / 6 * 100) + '%</strong></div><div class="triplet">' + statistic("All", n + "/6", colors[0]) + statistic("Lifting", str + "/4", colors[1]) + statistic("Skills", moves + "/2", colors[2]) + '</div></section><section class="card dial"><div class="row"><h2>Session split</h2>' + icon("home", "right", "View session split") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + circle(60, 1, "#ffffff0e", 19) + times + "</svg><strong>" + (p.time ? p.time : "Off") + "<small>" + (p.time ? "min" : "") + '</small></strong></div><div class="triplet">' + (p.variant ? ["Lifting", "Core", "Mobility"] : ["Cardio", "Work", "Prep"]).map((name, i) => statistic(name, dist[i] + (p.variant ? "m" : " drills"), colors[i])).join("") + "</div></section></div>" + foodStrip() + '<div class="tiles second"><section class="card chartBox"><div class="row"><h2>' + ic("pulse") + " Recovery</h2>" + btn("well", "Check in " + ic("plus", 14), "link") + '</div><p>Sleep \xB7 last 7 days</p><div class="reading">' + (r.sleep != null ? r.sleep + " h" : "\u2014") + " <small>" + (r.sleep != null ? "last night" : "No sleep entry today") + '</small></div><div class="slp">' + days.map((x) => '<div><i style="height:' + Math.min((log(x).sleep || 0) * 8 + 2, 100) + "%;" + (log(x).sleep ? "" : "background:#44454a") + '"></i>' + fmt(x, { weekday: "short" }) + "</div>").join("") + "</div><p>Energy " + (r.energy ?? "\u2014") + "/5 &nbsp;\xB7&nbsp; Soreness " + (r.soreness ?? "\u2014") + '/10</p></section><section class="card chartBox"><div class="row"><h2>Training cycle</h2>' + btn("road:" + d, "Plan " + ic("arrow", 14), "link") + "</div><p>Week " + (trainingWeek(d) + 1) + " \xB7 " + phaseNames(d)[w] + "</p>" + cyclePlot(d) + '<p class="extra">' + track(d)[0] + " \xB7 " + track(d)[1] + '</p></section><section class="card chartBox upcoming"><div class="row"><h2>Upcoming workouts</h2>' + btn("home", "All " + ic("arrow", 14), "link") + "</div>" + [1, 2, 3].map((i) => {
       let x = add(d, i), a = actual(x);
       return btn("day:" + x, "<i>" + ic(a.time ? a.level === "Easy" ? "pulse" : "weight" : "shield") + "</i><div>" + a.title + "<small>" + (a.time ? a.time + " min \xB7 " : "") + a.level + "</small></div><small>" + fmt(x, { weekday: "short" }) + "</small>", "up");
     }).join("") + '</section></div><section class="card last"><div class="row"><h2>Training log</h2>' + btn("journal", "Open logbook " + ic("arrow", 15), "link") + "</div><p>" + logged + " sets or intervals today &nbsp;\xB7&nbsp; " + records + " across all sessions. " + (records ? "Select a date to add or edit entries." : "Select a date to start logging your workouts.") + '</p><div class="days">' + ds.map((x) => btn("day:" + x, '<span class="line">' + fmt(x, { weekday: "short", day: "numeric" }) + (done(x) ? ic("tick", 14) : "") + "</span><strong>" + actual(x).short + "</strong>", "day" + (x === d ? " chosen" : ""))).join("") + "</div></section>";
@@ -619,7 +774,7 @@
   };
   var labels = { kg: "Load (kg)", reps: "Reps", rir: "Reps left", rest: "Rest (s)", tempo: "Tempo", min: "Time (min)", km: "Distance (km)", bpm: "Heart rate", rpm: "Cadence (rpm)", grade: "Incline (%)", level: "Resistance", kcal: "Energy (kcal)", sec: "Time (s)", m: "Distance (m)", cm: "Range (cm)", rpe: "Effort /10", side: "Side", type: "Set type", note: "Set note" };
   var keys = Object.keys(labels);
-  var kindOf = (e) => /bike accelerations|bike spin-ups/i.test(e.name) ? "speed" : /bike|cardio|walk/i.test(e.name) ? "cardio" : /carry/i.test(e.name) ? "carry" : /stretch/i.test(e.name) ? "hold" : /dead bug|bird dog|pallof|rotation|wall|switches|march|supported squat/i.test(e.name) ? "mobility" : "lift";
+  var kindOf = (e) => e.kind ? e.kind : /bike accelerations|bike spin-ups/i.test(e.name) ? "speed" : /bike|cardio|walk/i.test(e.name) ? "cardio" : /carry/i.test(e.name) ? "carry" : /stretch/i.test(e.name) ? "hold" : /dead bug|bird dog|pallof|rotation|wall|switches|march|supported squat/i.test(e.name) ? "mobility" : "lift";
   var options = (values2, sel) => values2.map((t) => "<option " + (sel === t ? "selected" : "") + ">" + t + "</option>").join("");
   var draft;
   var idLog;
@@ -883,22 +1038,101 @@
     startCalendar(db, today);
     if (location.hash === "#food") page = "food";
     else if (location.hash === "#workout") page = "home";
+    else if (location.hash === "#plan") page = "guide";
     document.body.classList.remove("locked");
     $("#login").hidden = true;
     render();
   };
-  function fortnight() {
-    const details = [
-      ["Two peak weeks", "Use Thursday A, then B. Hard main lifts finish with 2 good reps left. Keep Friday easy. Check how sleep, soreness and pressing strength respond."],
-      ["Steady, then recover", "Most lifts drop to two sets in week 3 and one easy set in week 4. Leave 3, then 4 or more reps in reserve. Skip speed work in week 4."],
-      ["Rebuild gradually", "Start with familiar loads, then add a rep if ready. Compare the same 20-minute route or bike setting. Keep working on ankles, hips and shoulder motion."],
-      ["Review and repeat", "Keep week 7 steady. Take week 8 light and recheck comfortable range, trunk control and endurance. Repeat this second four-week block."]
-    ];
-    return '<section class="card review14"><div class="row"><h2>Eight-week plan</h2>' + btn("progress", "Log checks " + ic("arrow", 15), "link") + '</div><p>Review every second Wednesday. Keep load steady if recovery is mixed. Bring the easier week forward if fatigue accumulates.</p><div class="fort">' + details.map(([t, body], i) => {
-      const d = add(launch, 14 * i), end = add(d, 13), count = Array.from({ length: 14 }, (_, j) => add(d, j)).filter((x) => diff(x) % 7 !== 6 && done(x)).length;
-      return "<article>" + btn("day:" + d, "Weeks " + (i * 2 + 1) + "\u2013" + (i * 2 + 2) + " \xB7 " + fmt(d) + " \u2013 " + fmt(end) + ic("arrow", 14), "link") + "<h3>" + t + "</h3><p>" + body + "</p><small>" + count + " / 12 sessions logged \xB7 Review " + fmt(end) + "</small></article>";
-    }).join("") + "</div></section>";
+  var focusWeek = null;
+  var wStart = (i) => add(launch, 7 * i);
+  var spanDates = (x, y) => fmt(x, x.slice(0, 4) !== y.slice(0, 4) ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" }) + " \u2013 " + fmt(y, { day: "numeric", month: "short", year: "numeric" });
+  var reviewKeys = ["left", "right", "bend", "reach"];
+  var testLabels = ["Left ankle", "Right ankle", "Floor gap", "Overhead gap"];
+  var dueDate = (d) => {
+    const t = Math.max(0, trainingWeek(d));
+    let i = t === 0 ? 0 : t % 2 === 0 ? t + 1 : t;
+    if (add(wStart(i), 1) < d || add(wStart(i), 1) === d && reviewKeys.every((key) => Number.isFinite(db.measures[d]?.[key]))) i = i === 0 ? 1 : i + 2;
+    return add(wStart(i), 1);
+  };
+  var weekIntensity = (d) => blockIndex(d) === 0 ? ["", "hard", "hard", "steady", "light"][phase(d)] : ["", "base", "steady", "hard", "light"][phase(d)];
+  function roadmap() {
+    const at = Math.max(0, trainingWeek(today)), w = focusWeek ?? at;
+    const from = w < 20 ? 0 : 20 + 16 * Math.floor((w - 20) / 16);
+    const weeks = from ? 16 : 20;
+    const title = from ? "Next 16 weeks" : "20-week plan";
+    const period = spanDates(wStart(from), add(wStart(from + weeks), -1));
+    const panel = Array.from({ length: weeks / 4 }, (_, b) => {
+      const index = from + b * 4, d = wStart(index);
+      return '<div class="period"><div class="trackName"><i>' + String(index / 4 + 1).padStart(2, "0") + "</i><div><b>" + track(d)[0] + "</b><small>" + fmt(d) + " \u2013 " + fmt(add(d, 27)) + '</small></div></div><div class="phaseCells">' + Array.from({ length: 4 }, (_2, m) => {
+        const i = index + m, s = wStart(i), nm = phaseNames(s)[m + 1];
+        return btn("preview:" + i, "<small>" + (i === at ? "<i></i>" : "") + "W" + (i + 1) + "</small><b>" + nm + "</b>", "phaseCell " + weekIntensity(s), 'aria-label="Week ' + (i + 1) + " " + nm + ", " + fmt(s) + '" aria-pressed="' + (i === w) + '" title="' + fmt(s) + " \u2013 " + fmt(add(s, 6)) + '"');
+      }).join("") + "</div></div>";
+    }).join("");
+    return '<section id="roadmap"><div class="card blockMap"><div class="row mapHead"><div><h2>' + title + "</h2><p>" + period + "</p></div>" + btn("preview:" + at, ic("cal", 14) + "This week", "soft") + '</div><div class="periods">' + panel + '</div><p class="legend"><span><i></i>Current week</span>Choose a week to see its sessions.</p></div>' + weekDetails(w) + "</section>";
   }
+  function weekDetails(w) {
+    const d = wStart(w), k = phase(d), names = phaseNames(d);
+    const complete = Array.from({ length: 7 }, (_, i) => add(d, i)).filter((x) => done(x) && diff(x) % 7 !== 6).length;
+    const rows = Array.from({ length: 7 }, (_, i) => {
+      const x = add(d, i), p = actual(x), sets = p.blocks[1]?.items || [];
+      const details = [sets[2]?.name, sets[2]?.name, sets[3]?.name, p.variant ? "Variation " + p.variant + " \xB7 " + sets[4]?.name : "", p.focus + (mobilityCheck(x) ? " \xB7 Range check" : ""), p.blocks[2]?.title, "Full day off"][diff(x) % 7];
+      return btn("day:" + x, '<span class="roadDate">' + fmt(x, { weekday: "short" }) + "<b>" + fmt(x, { day: "numeric" }) + '</b></span><span class="roadName"><b>' + p.title + "</b><small>" + details + '</small></span><span class="roadLevel ' + p.level + '">' + (done(x) ? "Done" : paused(x) ? "On hold" : p.level) + "</span>" + ic("right", 14), "roadDay" + (x === today ? " nowDay" : ""));
+    }).join("");
+    return '<section class="card weekPanel" id="weekPanel" aria-live="polite"><div class="row"><div class="eyebrow accent">Week ' + (w + 1) + " \xB7 " + names[k] + "</div><small>" + complete + "/6 done</small></div><h2>" + spanDates(d, add(d, 6)) + "</h2><p>" + dayTip(d) + '</p><div class="weekRows">' + rows + '</div><div class="trackNote"><b>' + track(d)[0] + "</b><p>" + track(d)[2] + "</p></div></section>";
+  }
+  function rangeCheck() {
+    const next = dueDate(today);
+    const readings = reviewKeys.map((k, i) => {
+      const v = values(k), now = v.at(-1)?.[1], delta = v.length > 1 ? Math.round((now - v[0][1]) * 10) / 10 : null;
+      return "<div><small>" + testLabels[i] + "</small><strong>" + (now == null ? "\u2014" : now) + " <small>cm</small></strong><small>" + (delta === null ? now == null ? "No reading" : "Baseline" : (delta > 0 ? "+" : "") + delta + " cm since first") + "</small></div>";
+    }).join("");
+    return '<section class="card mobilityLog"><div class="row"><div><div class="eyebrow accent">Friday check \xB7 ' + fmt(next) + "</div><h2>Mobility progress</h2></div>" + btn("range:" + today, ic("plus", 15) + "Log range", "soft") + '</div><div class="rangeGrid">' + readings + "</div><p>Check after the same easy warm-up on your first Friday and in weeks 2, 4, 6 and so on. Look for longer ankle reach and smaller floor and overhead gaps. Keep the effort comfortable.</p></section>";
+  }
+  function rangeForm(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < launch) return;
+    const rec = db.measures[d] || {};
+    openModal("Mobility check", "<p>" + labelDate(d) + ' \xB7 Centimetres</p><form id="rangeForm" data-date="' + d + '"><p>Use a tape measure and the same setup each time. Stop before discomfort. Leave unmeasured fields blank.</p><div class="rangeFormRows">' + reviewKeys.map((k, i) => "<div>" + field(k, testLabels[i] + " (cm)", rec[k], 0, 300) + "<small>" + metrics[k][2] + "</small></div>").join("") + '</div><div class="savebar"><button class="primary wide">Save readings</button></div></form>');
+  }
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "rangeForm") return;
+    e.preventDefault();
+    const d = e.target.dataset.date;
+    const f = new FormData(e.target), changes = {};
+    for (const k of reviewKeys) {
+      const v = f.get(k);
+      if (v !== "" && v != null && Number.isFinite(+v) && +v >= 0 && +v <= 300) changes[k] = +v;
+    }
+    if (!Object.keys(changes).length) {
+      alert("Enter a reading to save.");
+      return;
+    }
+    db.measures[d] = { ...db.measures[d], ...changes };
+    selected = Object.keys(changes)[0];
+    close();
+    store();
+    render();
+    toast("Mobility saved \xB7 " + fmt(d));
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    const [a, v] = b.dataset.go.split(":");
+    if (a === "range") rangeForm(v);
+    if (a === "road") {
+      focusWeek = Math.max(0, trainingWeek(v));
+      go("guide");
+    }
+    if (a === "preview" && /^\d+$/.test(v)) {
+      focusWeek = Number(v);
+      const map = $("#roadmap");
+      if (!map.querySelector('.phaseCell[data-go="preview:' + v + '"]')) map.outerHTML = roadmap();
+      else {
+        map.querySelectorAll(".phaseCell").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.go === "preview:" + v)));
+        $("#weekPanel").outerHTML = weekDetails(focusWeek);
+      }
+      if (matchMedia("(max-width:1000px)").matches) $("#weekPanel").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth" });
+    }
+  });
   var foodDate = today;
   var nutrition = () => db.nutrition || { target: null, maintenance: null, goal: null, stepGoal: null, days: {} };
   function ensureNutrition() {
