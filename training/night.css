@@ -480,3 +480,27 @@ dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
 .savedList .setLine b{display:inline-block;text-align:center;min-width:21px}
 @media(max-width:760px){.savedList{grid-template-columns:1fr;gap:12px}.savedList>.history,.savedHead,.recentWorkout{padding:16px}.detailToolbar{margin-bottom:10px}.detailToolbar .link{font-size:12px}.recentWorkout .primary{padding:8px 12px}.loggedStats{font-size:14px}.moveList{margin-top:10px;gap:5px}.moveList span{font-size:12px;padding:7px 9px}}
 @media(max-width:390px){.loggedStats{font-size:13px}.savedHead>.eyebrow{font-size:10px;letter-spacing:.6px}.savedList>.history>.row>b{font-size:16px}}
+
+/* Training block calendar and daily progression */
+.focusLink,.runCue,.syncNotice{background:linear-gradient(115deg,var(--tint),#151519);border:1px solid var(--border);border-radius:15px;margin:16px 0;padding:16px 18px;line-height:1.5}
+.focusLink{display:flex;width:100%;height:auto;align-items:center;gap:11px;text-align:left;color:var(--accent);font-size:14px;white-space:normal}
+.focusLink svg{flex:none}.focusLink svg:last-child{margin-left:auto}
+.lowerFocus{margin:20px 0 26px}.lowerFocus h2{margin:9px 0 0;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.04em}
+.lowerFocus>p{max-width:88ch}
+.focusWeek{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}.focusWeek>.row{flex-wrap:wrap;gap:4px 16px}
+.focusWeek>.row b,.runCue>b{color:var(--accent)}.focusWeek>p,.runCue p{margin:6px 0 14px}
+.focusDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.focusCell{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;text-align:left;border-radius:12px;white-space:normal;min-width:0;height:auto;min-height:108px;line-height:1.35;padding:12px;background:#1d1d23;border:1px solid var(--line);color:var(--ink);overflow-wrap:anywhere;transition:transform .18s,border-color .2s}
+.focusCell small,.focusCell span,.runCue small{font-size:12px;font-weight:450;color:#bdbdc7}.focusCell b{font-size:14px;letter-spacing:-.01em}
+.focusCell.legs{background:var(--tint);border-color:var(--border)}.focusCell.legs b{color:var(--accent)}
+.focusCell.flow{background:#14252a;border-color:#24454b}.focusCell.flow b{color:#72e4e9}
+.focusCell.current{box-shadow:inset 0 0 0 1px var(--accent)}
+.runCue p{color:var(--ink);line-height:1.6;margin-bottom:4px}.runCue small{display:block;margin-top:6px}
+@media(hover:hover){.focusCell:hover,.focusLink:hover{transform:translateY(-2px);border-color:var(--accent)}}
+@media(max-width:1210px){.focusDays{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.focusDays{grid-template-columns:repeat(2,minmax(0,1fr))}.focusCell{padding:10px;min-height:96px}.focusLink,.runCue{padding:13px;font-size:13px}.focusWeek>.row small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.focusCell,.focusLink{transition:none;transform:none!important}}
+
+.setgrid.quick.liftQuick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.liftQuick input{min-width:0;padding-inline:3px}
+@media(max-width:375px){.liftQuick label{font-size:11px}.liftQuick input{font-size:19px}}
