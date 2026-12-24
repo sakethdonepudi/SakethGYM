@@ -507,3 +507,36 @@ dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
 
 @media(min-width:701px){.focusDays.priorities{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .runCue>.row{flex-wrap:wrap}
+
+/* Compact workout list */
+.todayActions,.planHead{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.planHead{justify-content:flex-start;gap:10px}
+.planHead .rangeAction{margin-left:auto}
+.rangeAction{font-size:13px;min-height:36px;padding:4px 0}
+.gymSession .hero{min-height:196px;padding:24px}
+.gymSession .hero h2{margin:10px 0;font-size:clamp(28px,3vw,42px)}
+.gymSession .meta{margin:10px 0 18px}
+.gymSession .block{margin-top:14px}
+.gymSession .plan .black.wide{margin-top:16px}
+.gymSession .readiness .pills{margin-top:12px}
+.gymSession .readiness button{font-size:13px}
+.gymSession .more .runCue{margin:9px 0;padding:12px}
+@media(max-width:800px){
+ .gymSession .readiness{order:2;padding:14px}
+ .gymSession .readiness>.row{display:none}
+ .gymSession .readiness .pills{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .gymSession .readiness .pills button{padding:5px 3px;font-size:12px;line-height:1.2}
+ .gymSession .logcard{order:4}.gymSession .weekly{order:5}
+ .gymSession .hero{min-height:166px;padding:17px}
+ .gymSession .hero h2{margin:8px 0;font-size:26px}
+ .gymSession .meta{margin:8px 0 12px}
+ .gymSession .hero .primary{min-height:39px;font-size:13px}
+ .workoutHead h1{display:none}
+ .workoutHead .datebar{margin-top:7px}
+ .planHead h2{font-size:18px}.planHead .count{font-size:11px;padding:5px 8px}
+}
+@media(max-width:400px){
+ .gymSession .readiness .pills button{font-size:11px;overflow-wrap:anywhere}
+ .gymSession .readiness{padding:10px}
+ .todayActions{gap:12px}
+}
