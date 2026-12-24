@@ -540,3 +540,63 @@ dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
  .gymSession .readiness{padding:10px}
  .todayActions{gap:12px}
 }
+
+/* Shared motion system */
+body.locked{--accent:#fa81d7;background:radial-gradient(ellipse at 68% 44%,#251932,transparent 52%),#09090d;padding:16px 0}
+#login>.card:before{display:none}
+#login>.card,.hero{background:radial-gradient(ellipse at 88% 30%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 52%),radial-gradient(ellipse at 80% 80%,#23195280,transparent 56%),linear-gradient(124deg,#1d1d26,#0d0d14 58%);border-color:#373542}
+#login .logo{margin:0 0 40px;font-size:17px;color:white;display:flex}
+#login h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.055em}
+#message{font-size:14px;margin:9px 0 0}
+#login .help{margin:10px 0 0}
+#login summary{padding-bottom:0}
+#signin button{min-height:46px}
+#login .runner,.hero .runner{animation:none;mask-image:none;opacity:1;right:0;top:0;height:100%;width:46%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 13%,transparent),transparent 64%);z-index:0;overflow:hidden}
+.hero .heroText{pointer-events:none}
+.heroText :is(button,input,a,.vitals){pointer-events:auto}
+.hero .heroText :is(h1,h2){max-width:68%;text-wrap:balance;line-height:1.06;text-shadow:0 1px 10px #090911}
+.hero .greet,.hero .info,.hero .meta{max-width:67%;text-shadow:0 1px 5px #000;line-height:1.45}
+.hero .meta{flex-wrap:wrap;row-gap:5px}
+.hero .runner{width:48%;right:-1%}
+.hero.banner .runner{width:51%;height:81%;right:-3%}
+.runner canvas{display:block;height:100%;width:100%;cursor:grab;touch-action:pan-y}
+.runner canvas:active{cursor:grabbing}
+.runner .motionControl{position:absolute;right:calc(2% + 9px);top:9px;height:31px;width:31px;border-radius:50%;background:#10101b96;border:1px solid #ffffff29;color:#ffffffd9;backdrop-filter:blur(6px)}
+.runner .motionControl:hover{color:var(--accent);border-color:var(--accent)}
+.motionControl[hidden]{display:none}
+.noMotion *,.noMotion *:before,.noMotion *:after{animation:none!important;transition:none!important}
+.noMotion .runner canvas{cursor:default}
+.motionSpark{position:fixed;z-index:50;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);pointer-events:none}
+.motionSpark:nth-child(3n){background:white}
+@keyframes flipIn{from{opacity:0;transform:perspective(840px) rotateX(-9deg) translateY(9px)}to{opacity:1;transform:perspective(840px) rotateX(0) translateY(0)}}
+@keyframes flipTick{0%{transform:perspective(200px) rotateY(105deg) scale(.85)}70%{transform:perspective(200px) rotateY(-14deg) scale(1.1)}}
+@media(prefers-reduced-motion:no-preference){
+ #login>.card,#modal[open],.tiles>.hero,.tiles>.card,.gymSession .hero{animation:flipIn .46s cubic-bezier(.19,.76,.25,1) both}
+ .checked :is(.box,.mCheck){animation:flipTick .36s ease-out both}
+ .card.dial,.day,.mTile{transition:transform .3s,border-color .3s,box-shadow .3s}
+ @media(hover:hover){
+ .card.dial:hover,.mTile:hover,.day:hover{transform:perspective(680px) translateY(-3px) rotateX(2deg);border-color:var(--border);box-shadow:0 10px 26px #0004}
+ }
+}
+@media(max-width:700px){
+ #login>.card .runner{position:relative;top:auto;right:auto;width:100%;height:clamp(135px,24svh,205px);margin:-6px auto 6px}
+ #login .logo{position:absolute;top:20px;left:22px;font-size:13px;gap:5px;letter-spacing:2px;pointer-events:none}
+ #login .logo svg{width:20px}
+ #login .motionControl{right:0;top:0}
+ .locked #login{width:min(460px,93vw)}
+ #login form{margin-top:16px}
+}
+@media(max-width:560px){
+ .hero .heroText h2,.hero.banner .heroText h1{max-width:63%}
+ .hero .runner{width:48%;right:-3%}
+ .hero.banner .runner{width:49%;height:76%;right:-2%}
+ .hero .runner .motionControl{top:6px;right:14px;width:28px;height:28px}
+ .hero .greet,.hero .info,.hero .meta{max-width:62%}
+ .banner .info{margin:9px 0 14px}
+ .hero .todayActions{gap:9px}
+ .hero .todayActions .rangeAction{background:#15131fd9;padding:0 6px;border-radius:8px}
+}
+.hero.banner .runner{right:0;width:47%}
+.hero.banner .heroText h1{max-width:57%}
+.hero.banner .todayActions .rangeAction{background:#171621d9;border-radius:8px;padding-inline:5px}
+@media(max-width:560px){.hero.banner .runner{right:-1%;width:45%}.hero.banner .heroText h1{font-size:clamp(23px,7vw,29px)}}
