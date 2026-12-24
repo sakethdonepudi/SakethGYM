@@ -1,0 +1,835 @@
+(() => {
+  // <stdin>
+  var launch = "2026-12-24";
+  var first = "2026-12-21";
+  var iso = (d) => d.toISOString().slice(0, 10);
+  var date = (d) => /* @__PURE__ */ new Date(d + "T12:00:00Z");
+  var add = (d, n) => iso(new Date(+date(d) + n * 864e5));
+  var diff = (d, b = first) => Math.round((date(d) - date(b)) / 864e5);
+  var fmt = (d, o = { day: "numeric", month: "short" }) => date(d).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+  var week = (d) => Math.floor(diff(d) / 7);
+  var phase = (d) => week(d) === 0 ? 0 : 1 + (week(d) - 1) % 4;
+  var phases = ["Transition", "Foundation", "Build", "Strong week", "Recovery"];
+  var tips = [
+    "Push, pull and legs lead into shoulder work, an easy Friday and a controlled athletic session on Saturday.",
+    "Start conservatively. Leave 3 clean reps in reserve. Learn each movement and record your baseline.",
+    "Leave 2 clean reps in reserve. Add a rep where technique stays consistent.",
+    "Leave 1\u20132 clean reps in reserve. Keep your speed work crisp and avoid maximum lifts.",
+    "Reduce working sets by roughly half. Leave at least 4 reps in reserve. Skip speed efforts and keep mobility easy."
+  ];
+  var ex = (name, dose, cue, rest = 0, sets = 0) => ({ name, dose, cue, rest, sets });
+  var block = (title, ...items) => ({ title, items });
+  var prep = ex("Easy bike or walk", "5 min", "Start slowly, then build to an easy conversational pace. If you feel unusually short of breath, stop.");
+  var ankles = ex("Knee-to-wall rocks", "8 / side", "Face the wall. Keep your heel down and guide the knee over the middle toes. Shorten the distance if the ankle pinches.");
+  var hips = ex("90/90 hip switches", "6 / side", "Sit with both knees bent. Rotate them slowly from side to side, keeping your chest tall. Use your hands for support.");
+  var book = ex("Open-book rotations", "6 / side", "Lie on your side with knees stacked. Rotate your chest and top arm away while your knees stay together. Keep the reach comfortable.");
+  var slides = ex("Wall slides", "8 reps", "Slide your forearms up a wall. Keep your ribs down and stop before shrugging or discomfort. Stay below any painful range.");
+  var march = ex("Marching drill", "2 \xD7 10 m", "Stand tall, drive one knee up as the opposite arm comes forward, and step under your hips. March in place if space is limited.", 30);
+  var bug = ex("Dead bug", "2 \xD7 6 / side", "Lie on your back with hips and knees bent. Exhale and extend one leg while keeping your back still. Add the opposite arm if comfortable.", 45, 2);
+  var anti = ex("Pallof press", "2 \xD7 8 / side", "Stand side-on to a light cable or band. Press straight ahead without twisting. Pause for 2 seconds. No band? Use slow bird dogs.", 45, 2);
+  var lower = block("Lower-body prep", prep, ankles, hips, ex("Supported squat", "6 slow reps", "Hold a stable rail. Sit down as far as you can control with heels down. Pause briefly and rise."));
+  var upper = block("Upper-body prep", prep, book, slides, ex("Light band row", "12 reps", "Pull to your ribs with shoulders relaxed. A light cable works too."));
+  var limber = block("Mobility \xB7 10 min", ankles, hips, book, slides);
+  var easyCore = block("Core \xB7 10 min", bug, anti);
+  var stretch = block(
+    "Flexibility \xB7 5 min",
+    ex("Calf stretch", "2 \xD7 20 s / side", "Place one foot behind you, heel down, and lean slightly into the wall. Hold gentle tension."),
+    ex("Lying hamstring stretch", "2 \xD7 20 s / side", "Lie back with a strap around one foot. Raise the leg to a mild stretch with a soft knee. No bouncing."),
+    ex("Half-kneeling hip flexor stretch", "2 \xD7 20 s / side", "Pad the back knee. Gently tuck the pelvis and squeeze the back glute. Shift slightly forward without arching.")
+  );
+  var relax = block("Easy finish", ex("Supported lat stretch", "2 \xD7 20 s", "Rest hands on a bench, move the hips back gently, and keep your ribs down. Skip if the shoulder hurts."), ex("Doorway chest stretch", "2 \xD7 20 s / side", "Set your forearm below shoulder level on the door frame and turn gently away. Keep the stretch mild."));
+  var ride = (n) => ex("Conversational cardio", n + " min", "Cycle or walk at a pace that lets you speak in full sentences. Keep resistance low. Record minutes and distance in the log.");
+  var primer = ex("Warm-up sets", "2\u20133 light sets", "Practise the first lift with light weights. Increase gradually, keeping plenty in reserve. These sets are separate from the listed working sets.", 60);
+  var P = (title, short, focus, time, level, desc, blocks = []) => ({ title, short, focus, time, level, desc, blocks });
+  var restday = () => P("Rest day", "Rest", "Recovery", 0, "Rest", "Take a full day off structured training. A gentle stroll is optional. Do not double up to catch missed sessions.");
+  function plan(d, forceLight = false) {
+    const dow = diff(d) % 7, w = phase(d), p = forceLight ? 4 : w, recovery = p === 4;
+    if (dow === 6) return restday();
+    const effort = recovery ? "Easy" : p === 1 ? "Moderate" : "Hard";
+    const main = (name, range2, cue, rest = 135) => {
+      let n = [2, 2, 3, 3, 1][p];
+      return ex(name, n + " \xD7 " + range2, cue, rest, n);
+    };
+    const aux = (name, range2, cue, rest = 75) => {
+      let n = [2, 2, 2, 3, 1][p];
+      return ex(name, n + " \xD7 " + range2, cue, rest, n);
+    };
+    const row = aux("Chest-supported row", "8\u201310", "Keep your chest on the pad. Pull to your ribs without shrugging. Use a seated cable row if needed.", 100);
+    const neutral = main("Neutral-grip pulldown", "6\u20138", "Pull toward the upper chest. Keep your body still. Use an assisted pull-up as an alternative.");
+    const carry = aux("Suitcase carry", "20 m / side", "Hold one dumbbell without leaning. Walk tall and swap sides. Use a 20-second hold if needed.", 60);
+    const core = block("Core control", recovery ? ex("Dead bug", "1 \xD7 6 / side", bug.cue, 45, 1) : bug);
+    const stable = block("Trunk control", recovery ? ex("Pallof press", "1 \xD7 8 / side", anti.cue, 45, 1) : anti);
+    const time = recovery ? 35 : p === 3 ? 65 : 55;
+    const keep = forceLight ? "Reduced session for fatigue. Stop early if the warm-up feels unusually difficult. " : recovery ? "Leave at least four clean reps in reserve. " : "";
+    if (w === 0 && dow < 3) return P(["Push", "Pull", "Legs"][dow], ["Push", "Pull", "Legs"][dow], "Training history", 0, "Logged", "Use Add exercise below to enter what you actually did. No loads or sets have been assumed.");
+    if (dow === 0) return P("Push strength", "Push", "Upper body", time, effort, keep + "Lead with the upper chest. Leave overhead work for Thursday.", [upper, block("Pressing strength", primer, main("Low-incline dumbbell press", "6\u20138", "Use a low incline and comfortable grip. Keep the elbows slightly in front of the shoulders."), aux("Machine chest press", "8\u201312", "Stop before the shoulders roll forward. Swap for incline push-ups.", 100), aux("Rope triceps pressdown", "10\u201315", "Keep the upper arms quiet and straighten your elbows smoothly.", 60)), core, relax]);
+    if (dow === 1) return P("Pull & grip", "Pull", "Back strength", time, recovery ? "Easy" : "Moderate", keep + "Use supported pulls so your lower back stays fresh for legs.", [upper, block("Back & arms", primer, neutral, row, aux("Hammer curl", "8\u201312", "Keep wrists neutral and elbows still. Lower slowly."), carry), block("Easy aerobic finish", ride(recovery ? 5 : 10)), relax]);
+    if (dow === 2) return P("Leg strength", "Legs", "Lower body", time, effort, keep + "Keep both heels grounded on squats. Use a stable support for single-leg work.", [lower, block("Lower-body strength", primer, main("Squat", "5\u20136", "Use your familiar squat or a goblet squat. Descend only as far as you can control with feet planted.", 165), aux("Romanian deadlift", "6\u20138", "Hinge at the hips, keeping the weight close. Stop before your back rounds.", 135), aux("Supported split squat", "8 / side", "Start on the less comfortable side. Keep the front foot flat. Match the other side.", 90), aux("Standing calf raise", "10\u201312", "Use a rail for support. Rise and lower slowly through a comfortable range.", 60)), stretch]);
+    if (dow === 3) return P("Shoulders & core", "Shoulders", "Shoulder control", recovery ? 30 : p === 3 ? 55 : 45, recovery ? "Easy" : "Moderate", keep + (p === 0 ? "Keep three good reps in reserve on this first session. " : "Keep at least two good reps in reserve on presses. ") + "If either shoulder hurts, stop that movement. Do not force overhead range.", [upper, block("Shoulder strength", ex("Light press rehearsal", "1 \xD7 8 / side", "Use very light resistance and a pain-free path. Skip pressing if there is a pinch.", 45, 1), main("Half-kneeling landmine press", "8 / side", "Pad the back knee. Keep ribs down, press forward and up. A seated neutral-grip machine press in a comfortable range is an alternative.", 90), aux("Cable lateral raise", "12\u201315 / side", "Use light resistance. Lead with the elbow, slightly forward of the body. Stop before shrugging or discomfort.", 60), aux("Reverse pec deck", "12\u201315", "Keep the chest supported. Move the arms apart gently. Choose a light rear-delt fly if the machine is busy.", 60)), recovery ? core : block("Core control", bug, anti), relax]);
+    if (dow === 4) return P("Cardio & mobility", "Mobility", "Aerobic base", recovery ? 35 : [45, 45, 50, 55, 35][p], "Easy", keep + "Walk or cycle at a pace that allows full sentences. Focus on smooth movement. Take a rest day if fatigue persists.", [block("Warm-up", prep), block("Conversational pace", ride([25, 25, 30, 35, 15][p])), limber, stretch]);
+    let speed = recovery ? block("Footwork", march) : block("Speed practice", march, ex("Bike accelerations", [0, 4, 5, 6][p] + " \xD7 6 s", "Stay seated. Use enough resistance for smooth control. Aim for 7/10 effort. Pedal easily for 90\u2013120 s between efforts. Stop if speed drops. The guide has a running option.", 100));
+    if (!p) speed = block("Technique before speed", march, ex("Controlled bike spin-ups", "3 \xD7 6 s", "Only if legs are fresh and breathing is normal. Stay seated and smooth at about 6/10 effort. Pedal easily for 90 seconds between. If sore, skip the spin-ups and walk easily.", 90));
+    const light = (name, range2, cue) => ex(name, (recovery ? "1" : "2") + " \xD7 " + range2, cue, 75, recovery ? 1 : 2);
+    return P("Speed & balance", "Athletic", "Athletic skills", recovery ? 35 : p === 0 ? 45 : 55, recovery ? "Easy" : "Moderate", keep + "Work on speed while fresh. Keep three reps in reserve on strength work. If legs are sore or movement feels off, choose easy cycling and mobility only.", [lower, speed, block("Full-body practice", light("Low step-up", "8 / side", "Use a low box and support. Step down slowly with control. Substitute a glute bridge if the ankle is uncomfortable."), light("Incline push-up", "8\u201312", "Use a high support. Keep the trunk steady and shoulders comfortable."), light("Cable row", "10\u201312", row.cue), light("Suitcase carry", "20 m / side", carry.cue)), block("Steady finish", ride(recovery ? 5 : p === 0 ? 8 : 12)), stretch]);
+  }
+  var $ = (s) => document.querySelector(s);
+  var paths = {
+    cal: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16",
+    chart: "M4 20v-8m5 8V5m6 15V9m5 11V3",
+    eye: "M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
+    book: "M12 6q-5-3-10-1v14q5-2 10 1q5-3 10-1V5q-5-2-10 1v14",
+    close: "M6 6l12 12m0-12L6 18",
+    tick: "M4.5 12l5 5L20 6.5",
+    right: "M9 5l7 7-7 7",
+    left: "M15 5l-7 7 7 7",
+    down: "M5 9l7 7 7-7",
+    play: "M6 4L20 12 6 20Z",
+    pause: "M8 5v14m8-14v14",
+    time: "M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 6v6l4 2",
+    menu: "M4 6h7m5 0h4M4 18h4m5 0h7M16 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+    signal: "M5 20v-4m5 4v-8m5 8V8m5 12V4",
+    arrow: "M4 12h16m-6-6 6 6-6 6",
+    plus: "M5 12h14M12 5v14",
+    pulse: "M2 12h5l3-8 5 16 3-8h4",
+    target: "M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M17 12A5 5 0 1 1 7 12a5 5 0 1 1 10 0M12 12h.1",
+    layers: "M2 8l10-5 10 5-10 5-10-5m0 5 10 5 10-5M2 17l10 5 10-5",
+    save: "M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6",
+    weight: "M6 6v12M3 9v6m3-3h12m0-6v12m3-9v6",
+    note: "M15 5l4 4M4 20l5-1L21 7l-4-4L5 15Z",
+    back: "M20 12H4m6-6-6 6 6 6",
+    shield: "M12 2l8 3v7q-1 7-8 10-7-3-8-10V5zM8 12l3 3 5-6"
+  };
+  var ic = (k, z = 18) => '<svg aria-hidden="true" width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="' + (k === "play" ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[k] + '"/></svg>';
+  var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  var btn = (go2, label, c = "soft", att = "") => '<button type="button" class="' + c + '" data-go="' + go2 + '" ' + att + ">" + label + "</button>";
+  var icon = (go2, sym, label) => btn(go2, ic(sym), "icon", 'aria-label="' + label + '" title="' + label + '"');
+  var pages = { dash: ["target", "Dashboard"], home: ["weight", "Workouts"], journal: ["note", "Logbook"], progress: ["chart", "Progress"], photos: ["eye", "Photo review"], guide: ["book", "Plan guide"] };
+  var getToday = () => new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" }).format(/* @__PURE__ */ new Date());
+  var today = getToday() < launch ? launch : getToday();
+  var init = () => ({ v: 1, logs: {}, measures: {}, profile: {}, active: null });
+  var db = init();
+  var local = true;
+  var page = "dash";
+  var day = today;
+  var selected = "weight";
+  var restUntil = 0;
+  var notice;
+  function store() {
+    window.cloud.save(db);
+  }
+  var log = (d) => db.logs[d] || {};
+  var edit = (d) => db.logs[d] ??= {};
+  var done = (d) => !!log(d).done;
+  var weekDays = (d) => Array.from({ length: 7 }, (_, i) => add(first, 7 * week(d) + i));
+  var paused = (d) => ["pain", "breath"].includes(log(d).ready);
+  var actual = (d) => plan(d, log(d).ready === "tired");
+  var status = (d) => done(d) ? "Completed" : paused(d) ? "On hold" : db.active?.day === d ? "In progress" : d === today ? "Today" : d < today ? "Past session" : "Planned";
+  var labelDate = (d) => fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  var range = (ds) => fmt(ds[0], { day: "numeric", ...ds[0].slice(0, 7) !== ds[6].slice(0, 7) ? { month: "short" } : {} }) + " \u2013 " + fmt(ds[6], { day: "numeric", month: "short", year: "numeric" });
+  function toast(s) {
+    $("#toast").textContent = s;
+    $("#toast").className = "visible";
+    clearTimeout(notice);
+    notice = setTimeout(() => $("#toast").className = "", 3300);
+  }
+  function openModal(title, inner) {
+    const m = $("#modal");
+    m.innerHTML = '<div class="row"><h2>' + title + "</h2>" + icon("close", "close", "Close") + "</div>" + inner;
+    m.showModal();
+  }
+  var close = () => $("#modal").close();
+  var art = '<div class="runner"></div>';
+  function render() {
+    $("#settings").innerHTML = ic("menu", 21);
+    $("#nav").innerHTML = Object.entries(pages).map(([k, [sym, name]]) => btn(k, ic(sym, 17) + name, k === page ? "on" : "", 'aria-current="' + (k === page ? "page" : "false") + '"')).join("");
+    chromeUI();
+    $("#app").innerHTML = { dash, home, journal, progress, photos, guide }[page]() + "<footer><span>KINETIC &nbsp; / &nbsp; Training</span>" + btn("settings", local ? "Data & backup" : "Export data", "link") + "</footer>";
+    showTimer();
+    window.cloud.paint();
+  }
+  var intro = (title, txt) => '<div class="intro"><div class="eyebrow">KINETIC &nbsp; / &nbsp; ATHLETIC TRAINING</div><h1>' + title + "</h1><p>" + txt + "</p></div>";
+  function home() {
+    const p = actual(day), ds = weekDays(day), w = phase(day), n = ds.filter(done).length, rec = log(day), blocker = paused(day);
+    const completed = done(day), up = db.active?.day === day, history = day < launch;
+    const right = day > today ? "Preview workout" : completed ? "Review log" : up ? "Resume session" : blocker ? "Review check-in" : "Start session";
+    const sessions = ds.map((d, i) => {
+      let a = actual(d);
+      return btn("day:" + d, '<span class="line"><span>' + fmt(d, { weekday: "short" }) + " <b>" + fmt(d, { day: "numeric" }) + "</b></span>" + (done(d) ? '<i class="check">' + ic("tick", 13) + "</i>" : d === today ? '<i class="dot"></i>' : "") + "</span><strong>" + a.short + "</strong>", "day" + (d === day ? " chosen" : ""), 'aria-pressed="' + (d === day) + '"');
+    }).join("");
+    return '<div class="heading row"><div><div class="eyebrow accent"><span class="dash"></span> ' + (w ? "Block " + (Math.floor((week(day) - 1) / 4) + 1) + " &nbsp; / &nbsp; Week " + w + " of 4" : "Transition week") + '</div><h1>Training overview</h1></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("prev", ic("left", 16), "icon", 'aria-label="Previous week" ' + (!week(day) ? "disabled" : "")) + "<b>" + range(ds) + "</b>" + icon("next", "right", "Next week") + '</div></div></div><section class="days" aria-label="Weekly training">' + sessions + '</section><div class="grid"><div class="col"><section class="hero">' + art + '<div class="heroText"><div class="eyebrow"><span class="lightDot"></span> ' + status(day) + " &nbsp; / &nbsp; " + p.focus + "</div><h2>" + p.title + '</h2><div class="meta">' + (p.time ? "<span>" + ic("time", 17) + p.time + " min</span><span>" + ic("signal", 17) + p.level + "</span><span>" + ic("layers", 17) + p.blocks.length + " blocks</span>" : "<span>" + labelDate(day) + "</span>") + "</div>" + (p.blocks.length ? btn(completed ? "finish" : blocker ? "checkin" : day > today || up ? "work" : "begin", ic(completed ? "note" : day > today ? "down" : "play", 16) + right, "primary") : history ? btn("finish", ic("note") + " Session log", "primary") : btn("nextday", "Next session " + ic("arrow"), "primary")) + "</div></section>" + workout(p, rec, completed) + sessionLog(day) + '</div><aside class="col"><section class="card weekly"><div class="row"><h2>Weekly progress</h2>' + ic("chart", 19) + '</div><div class="ringWrap"><div class="ring" style="--done:' + n * 60 + 'deg"><div><strong>' + n + '<small> / 6</small></strong><span>sessions</span></div></div><div><div class="big">' + Math.round(n / 6 * 100) + "%</div><b>Complete</b><p>" + (n === 6 ? "All sessions logged" : 6 - n + " session" + (n === 5 ? "" : "s") + " remaining") + '</p></div></div><div class="row rule"><span>' + phases[w] + (w === 3 ? "" : " week") + "</span>" + btn("guide", "View plan " + ic("arrow", 15), "link") + "</div></section>" + checkCard(p, rec, completed) + '<section class="card cycle"><div class="row"><h2>Training cycle</h2>' + ic("pulse", 20) + "</div><p>" + tips[w] + "</p>" + cyclePlot(day) + '</section><section class="card"><div class="row"><h2>Body metrics</h2>' + btn("progress", "View all " + ic("arrow", 14), "link") + "</div>" + ["weight", "waist", "chest", "fat"].map((k) => {
+      let v = values(k).at(-1);
+      return '<div class="row rule"><span>' + metrics[k][0] + "</span><b>" + (v ? v[1] + " " + metrics[k][1] : "\u2014") + "</b></div>";
+    }).join("") + "</section></aside></div>";
+  }
+  function cyclePlot(d) {
+    let start = week(d) ? 1 + 4 * Math.floor((week(d) - 1) / 4) : 1;
+    return '<div class="cyclePlot">' + [1, 2, 3, 4].map((i) => btn("day:" + add(first, (start + i - 1) * 7), '<span style="height:' + [0, 61, 78, 96, 42][i] + '%"></span>W' + i, phase(d) === i ? "current" : "", 'title="' + phases[i] + " \xB7 " + fmt(add(first, (start + i - 1) * 7)) + '"')).join("") + "</div><small>Planned effort \xB7 Select a week</small>";
+  }
+  var checkOptions = [["normal", "Ready"], ["tired", "Fatigued"], ["pain", "Joint pain"], ["breath", "Breathing symptoms"]];
+  var advice = { normal: "Proceed if the warm-up feels normal. Keep each rep controlled.", tired: "This day now uses a lighter plan. Take full rest if you still feel drained.", pain: "Stop any painful movement. Rest the area and seek assessment if pain worsens, limits movement or persists.", breath: "Stop training. Seek medical review for wheeze or unusual breathlessness. For severe breathing trouble or a tight or heavy chest now, seek emergency help." };
+  function checkCard(p, r, c) {
+    if (day > today || day < launch || c || !p.time) return '<section class="card"><h2>Session focus</h2><p>' + p.desc + "</p></section>";
+    return '<section class="card readiness"><div class="row"><h2>Readiness</h2>' + ic("pulse", 21) + '</div><p>How do you feel before training?</p><div class="pills">' + checkOptions.map(([id, m]) => btn("ready:" + id, m, r.ready === id ? "sel" : "", 'aria-pressed="' + (r.ready === id) + '"')).join("") + '</div><p class="hint ' + (paused(day) ? "danger" : "") + '">' + (advice[r.ready] || "Choose a check-in to adapt this session.") + "</p></section>";
+  }
+  var idFor = (a, b) => a + "-" + b;
+  function workout(p, r, c) {
+    if (!p.blocks.length) return '<section class="card plan"><h2>' + labelDate(day) + "</h2><p>" + p.desc + "</p>" + (r.notes ? "<p>" + esc(r.notes) + "</p>" : "") + "</section>";
+    const all = p.blocks.flatMap((b) => b.items), check = Object.values(r.items || {}).filter((x) => x.done).length, can = day <= today && !paused(day);
+    return '<section class="card plan" id="work"><div class="row"><h2>Session plan</h2><span class="count">' + (day > today ? all.length + " exercises" : check + " / " + all.length + " done") + "</span></div><p>" + p.desc + "</p>" + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : "") + p.blocks.map((b, i) => '<div class="block"><h3><em>' + String(i + 1).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => {
+      const id = idFor(i, j), v = r.items?.[id] || {}, checked = v.done;
+      const rows = r.records?.["p" + id]?.rows;
+      const quick = can && !c && rows?.length ? '<div class="repeatset">' + (rows.length > 1 ? btn("undoSet:" + id, "Undo last set", "link") : "") + btn("repeatSet:" + id, ic("plus", 15) + "Repeat last " + (["speed", "cardio"].includes(r.records["p" + id].kind) ? "interval" : "set"), "soft") + "</div>" : "";
+      return '<div class="exercise ' + (checked ? "checked" : "") + '"><div class="exrow">' + (can ? btn("tick:" + id, checked ? ic("tick", 16) : "", "box", 'aria-pressed="' + !!checked + '" aria-label="Check ' + e.name + '"') : "") + btn("more:" + id, "<span>" + e.name + (v.result ? " <small>" + esc(v.result) + "</small>" : "") + "</span><b>" + e.dose + "</b>" + ic("down", 16), "exname", 'aria-expanded="false" id="button' + id + '"') + (can ? btn("record:" + id, ic("note", 15) + "<span>" + (r.records?.["p" + id]?.rows?.length ? "Edit" : "Log") + "</span>", "tiny", 'aria-label="Log ' + e.name + '"') : "") + "</div>" + quick + '<div id="more' + id + '" class="more" hidden><p>' + e.cue + "</p>" + (can ? '<div class="entry">' + btn("record:" + id, ic("note", 15) + "Log sets", "primary") + (e.rest ? btn("clock:" + e.rest, ic("time", 16) + e.rest + "s rest", "soft") : "") + "</div>" : "") + "</div></div>";
+    }).join("") + "</div>").join("") + '<p class="muted">Use Log for individual sets. Tap a movement for instructions' + (can ? ", results and rest timers" : "") + ". Doses are per exercise unless marked per side.</p>" + (can ? btn("finish", ic("tick", 18) + (c ? "Edit completed session" : "Finish session"), "black wide") : "") + "</section>";
+  }
+  var metrics = {
+    weight: ["Morning weight", "kg", "After waking and using the bathroom, before breakfast. Compare weekly averages."],
+    waist: ["Waist", "in", "Repeat at the same point, midway between the bottom rib and hip, after a natural exhale."],
+    chest: ["Relaxed chest", "in", "Tape level at mid-chest with arms relaxed. Use a normal exhale each time."],
+    fat: ["Body fat estimate", "%", "Use the same device and conditions. This reading can be imprecise."],
+    squat: ["Squat \xB7 5 reps", "kg", "Use the same squat variation for five controlled reps with two or more left in reserve."],
+    press: ["Dumbbell press \xB7 5 reps", "kg / hand", "Weight in each hand for five comfortable flat bench reps with two or more in reserve."],
+    bike: ["Bike cadence", "rpm", "Best smooth six-second effort at the same resistance on the same bike. Avoid max efforts."],
+    run: ["10 m acceleration", "s", "Optional once accustomed to running. Compare the same surface, start, effort and timing method."],
+    distance: ["20 min aerobic distance", "km", "Use the same bike and setting, or the same walking route, at a pace that allows conversation."],
+    left: ["Ankle \xB7 left", "cm", "Farthest big-toe distance from a wall with knee touching the wall and heel down."],
+    right: ["Ankle \xB7 right", "cm", "Repeat the knee-to-wall check with the right foot and the heel flat."],
+    bend: ["Fingertip-to-floor gap", "cm", "Hinge forward comfortably with knees soft. Record 0 if the floor is reached."],
+    reach: ["Overhead reach gap", "cm", "Back against a wall and ribs relaxed. Measure the larger wrist-to-wall gap with arms comfortably overhead. Stop at pain."],
+    core: ["Side plank \xB7 weaker side", "s", "Time both sides with a level trunk. Record the shorter clean hold. Stop at 60 seconds or earlier if the shoulder is uncomfortable."]
+  };
+  var values = (k) => Object.keys(db.measures).sort().filter((d) => Number.isFinite(db.measures[d][k])).map((d) => [d, db.measures[d][k]]);
+  function graph(k) {
+    const v = values(k).slice(-12);
+    if (v.length < 2) return '<div class="empty">' + (v.length ? "Baseline logged on " + fmt(v[0][0]) + ". Add a second reading to see change." : "No reading yet. Add your first measurement when ready.") + "</div>";
+    let max = Math.max(...v.map((a) => a[1])), min = Math.min(...v.map((a) => a[1])), pos = (i) => 12 + i * 476 / (v.length - 1), y = (a) => max === min ? 64 : 110 - 90 * (a - min) / (max - min);
+    return '<svg viewBox="0 0 500 130" class="chart" role="img" aria-label="' + metrics[k][0] + ' trend"><path d="M8 20h484M8 65h484M8 110h484" stroke="#34353b"/><polyline points="' + v.map((a, i) => pos(i) + "," + y(a[1])).join(" ") + '" fill="none" stroke="var(--accent)" stroke-width="3"/>' + v.map((a, i) => '<circle cx="' + pos(i) + '" cy="' + y(a[1]) + '" r="4" fill="var(--accent)"><title>' + a[0] + " \xB7 " + a[1] + "</title></circle>").join("") + '</svg><div class="row muted"><span>' + fmt(v[0][0]) + "</span><span>" + fmt(v.at(-1)[0]) + "</span></div>";
+  }
+  function progress() {
+    let dates = Object.keys(db.measures).sort().reverse(), logs = Object.keys(db.logs).filter((d) => done(d)).sort().reverse(), v = values(selected), last = v.at(-1), recent = values("weight").filter((a) => diff(today, a[0]) >= 0 && diff(today, a[0]) < 7), avg = recent.length ? (recent.reduce((a, b) => a + b[1], 0) / recent.length).toFixed(1) + " kg" : "\u2014";
+    return intro("Progress", "Track what changes across training blocks. Compare performance under similar conditions.") + '<div class="row toolbar">' + btn("measure", ic("plus") + "Add reading", "primary") + btn("settings", ic("save") + "Backup", "soft") + '</div><div class="stats">' + [["Sessions logged", logs.length], ["7-day weight mean", avg], ["Height", db.profile?.height ? esc(db.profile.height) + " cm" : "\u2014"], ["Training days", "6 / week"]].map(([k, val]) => '<div class="card"><small>' + k + "</small><h2>" + val + "</h2></div>").join("") + '</div><div class="grid equal"><div class="col"><section class="card"><div class="row"><h2>Trends</h2><select aria-label="Select metric" id="metric">' + Object.entries(metrics).map(([k, m]) => '<option value="' + k + '" ' + (k === selected ? "selected" : "") + ">" + m[0] + "</option>").join("") + "</select></div><p>" + metrics[selected][2] + '</p><div class="value">' + (last ? last[1] + " <small>" + metrics[selected][1] + "</small>" : "\u2014") + "</div>" + graph(selected) + v.slice(-5).reverse().map(([d, n]) => '<div class="row rule">' + fmt(d) + "<b>" + n + " " + metrics[selected][1] + "</b></div>").join("") + '</section><section class="card"><h2>Readings</h2>' + dates.map((d) => '<div class="history">' + btn("measure:" + d, fmt(d, { day: "numeric", month: "short", year: "numeric" }) + ic("note", 15), "link") + "<p>" + Object.entries(db.measures[d]).map(([k, n]) => metrics[k][0] + " " + n + " " + metrics[k][1]).join(" \xB7 ") + "</p></div>").join("") + '</section></div><section class="card logs"><h2>Session history</h2>' + logs.map((d) => {
+      let l = log(d);
+      return '<article class="history"><div class="row">' + btn("day:" + d, actual(d).title + ic("arrow", 15), "link") + "<small>" + fmt(d, { month: "short", day: "numeric", year: "numeric" }) + "</small></div><p>" + [l.time ? l.time + " min" : "", l.effort ? "Effort " + l.effort + "/10" : "", esc(l.notes)].filter(Boolean).join(" \xB7 ") + "</p>" + Object.entries(l.items || {}).map(([id, val]) => {
+        let [i, j] = id.split("-");
+        let name = actual(d).blocks[i]?.items[j]?.name;
+        return name && val.result ? "<p>" + name + " \xB7 " + esc(val.result) + "</p>" : "";
+      }).join("") + "</article>";
+    }).join("") + "</section></div>";
+  }
+  function photos() {
+    const reviews = (db.profile?.reviews || []).map((row) => row.map(esc));
+    if (!reviews.length) return intro("Photo review", "Your private review will appear here after you import your starting file.") + btn("import", "Import starting file", "primary");
+    return intro("Photo review", "Seven photos, six distinct views. These observations guide movement checks. They cannot establish strength deficits, joint restrictions or body fat.") + '<div class="review">' + reviews.map(([num, t, obs, lim, act]) => '<article class="card"><div class="eyebrow accent">Photo ' + num + "</div><h2>" + t + "</h2><p>" + obs + "</p><p>" + lim + '</p><div class="rule"><b>Training check</b><p>' + act + "</p></div></article>").join("") + '<article class="card dark"><div class="eyebrow">Starting point \xB7 24 Dec 2026</div><h2>Measure what matters</h2><p>' + esc(db.profile.summary) + "</p><p>Use the same conditions each time. Review strength, control and endurance every two weeks. Photos stay outside this site.</p>" + btn("progress", "See benchmarks " + ic("arrow"), "primary") + "</article></div>";
+  }
+  var ref = (url, title) => '<a rel="noreferrer" target="_blank" href="' + url + '">' + title + " \u2197</a>";
+  function guide() {
+    let rows = [
+      ["Progress your lifts", "For the first four weeks use a familiar, pain-free variation. Finish the set while the target number of good reps still feels possible. Once every set reaches the top of its range at that effort on two exposures, add the smallest available weight next time. Change one variable at a time."],
+      ["When to take it easier", "One unusually tiring day? Choose Fatigued in Workouts. If your usual weights feel markedly harder twice and sleep or soreness is also worse, use lighter days early or rest. A fourth-week deload is a trial schedule. Skip painful movements. Missed workouts do not need doubling up."],
+      ["Build speed safely", "Begin with controlled bike accelerations before Saturday\u2019s full-body work. For running speed, first tolerate easy jogging and drills without ankle symptoms, limping or breathing trouble during or the following day. Then replace the bike efforts with 4 \xD7 10 m accelerations at about 70\u201380% on a clear, level surface after a dynamic warm-up and two easy build-ups. Leave space to slow down. Walk back and rest 90\u2013120 seconds. Add one rep in a later week only if form stays smooth. Skip these efforts on recovery weeks."],
+      ["Develop endurance", "Keep Friday and the steady portions of Tuesday and Saturday conversational. Use the same mode for distance checks. As capacity builds, add short brisk walks on other days as tolerated. The gym cardio plan is a starting dose. A longer-term target for adults is 150 minutes of moderate activity a week including brisk walks."],
+      ["Build mobility and core control", "Use active mobility before lifting and gentle holds after warming up. Breathe during holds. Start with the less comfortable side and match the other side. Add a slow rep or five seconds to controlled core work before increasing resistance. Stop before form breaks."],
+      ["Recheck every two weeks", "Use Progress to record a comfortable five-rep lift, bike cadence, distance in 20 minutes, ankle reach, toe gap, overhead reach and side plank. Compare similar efforts and conditions. Review the trend every second Sunday. For strength, compare like sets with equal effort and range. Keep the recovery week easy."],
+      ["When to stop", "If wheezing, unusual breathlessness, dizziness or chest discomfort returns, stop training and seek medical assessment. Severe breathing trouble or a currently tight or heavy chest needs emergency care. Avoid loads that aggravate joint pain. Get persistent or worsening shoulder or ankle symptoms assessed."]
+    ];
+    return intro("Plan guide", "Push, pull, legs and shoulders. A lighter Friday, athletic Saturday and full rest on Sunday. The first eight weeks start on 28 December 2026.") + fortnight() + '<div class="grid equal"><div class="card"><h2>Six-day routine</h2>' + weekDays(add(first, 7)).map((d) => '<div class="row rule"><span>' + fmt(d, { weekday: "long" }) + "</span>" + btn("day:" + d, actual(d).title + " " + ic("arrow", 14), "link") + "</div>").join("") + '</div><div class="card"><h2>Four-week cycle</h2>' + [1, 2, 3, 4].map((i) => '<div class="history">' + btn("day:" + add(first, 7 * i), "0" + i + " &nbsp; " + phases[i] + " \xB7 " + fmt(add(first, 7 * i)) + ic("arrow", 13), "link") + "<p>" + tips[i] + "</p></div>").join("") + '</div></div><div class="review">' + rows.map(([t, v]) => '<article class="card"><h2>' + t + "</h2><p>" + v + "</p></article>").join("") + '<section class="card"><h2>Training references</h2><p>Exercise choices and the four-week structure are coaching suggestions. These sources support the general principles.</p><div class="refs">' + [
+      ["https://acsm.org/resistance-training-guidelines-update-2026/", "ACSM \xB7 Strength training"],
+      ["https://link.springer.com/article/10.1186/s40798-023-00633-0", "Sports Medicine \u2013 Open \xB7 Deloading"],
+      ["https://www.nsca.com/education/articles/kinetic-select/designing-speed-training-sessions/", "NSCA \xB7 Speed training"],
+      ["https://www.cdc.gov/physical-activity-basics/measuring/index.html", "CDC \xB7 Talk test"],
+      ["https://www.cdc.gov/physical-activity-basics/guidelines/adults.html", "CDC \xB7 Activity guidelines"],
+      ["https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/flexibility-exercise-stretching/", "American Heart Association \xB7 Flexibility"],
+      ["https://bjsm.bmj.com/content/56/19/1066", "IOC \xB7 Returning after respiratory illness"],
+      ["https://www.nhs.uk/symptoms/shortness-of-breath/", "NHS \xB7 Breathing symptoms"]
+    ].map((a) => ref(...a)).join("") + "</div></section></div>";
+  }
+  function readyModal() {
+    openModal("Before you start", '<p>Choose how you feel today. Fatigue gives you an easier session. If you have joint pain or breathing symptoms, pause and review the guidance.</p><div class="options">' + checkOptions.map(([id, m]) => btn("startReady:" + id, m + ic("right", 16), "soft")).join("") + "</div>");
+  }
+  var scrollWork = () => $("#work")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function begin() {
+    if (page !== "home") go("home", today);
+    if (paused(day) || !actual(day).blocks.length || day > today) return;
+    if (!log(day).ready) return readyModal();
+    if (db.active && db.active.day !== day) {
+      openModal("Another session is active", "<p>Starting here will close the timer for " + fmt(db.active.day) + ". Its results will stay in your log.</p>" + btn("switch", "Switch timer", "primary"));
+      return;
+    }
+    db.active ??= { day, start: Date.now() };
+    store();
+    render();
+    scrollWork();
+  }
+  function changeReady(id, start) {
+    const r = edit(day);
+    if (r.ready !== id && (id === "tired" || r.ready === "tired") && Object.keys(r.items || {}).length) {
+      if (!confirm("Changing the plan clears its checkboxes. Saved sets stay in your logbook. Continue?")) return;
+      r.items = {};
+      for (const k of Object.keys(r.records || {})) if (k.startsWith("p")) {
+        r.records["c" + Date.now() + k] = r.records[k];
+        delete r.records[k];
+      }
+    }
+    r.ready = id;
+    if (paused(day) && db.active?.day === day) {
+      db.active = null;
+      restUntil = 0;
+    }
+    store();
+    render();
+    if (start && !paused(day)) begin();
+    else if (paused(day)) openModal("Pause training", '<p class="danger">' + advice[id] + "</p>" + btn("close", "Close", "soft"));
+  }
+  var field = (key, title, value, min, max, placeholder = "Optional") => "<label>" + title + '<input type="number" min="' + min + '" max="' + max + '" step="any" inputmode="decimal" placeholder="' + placeholder + '" name="' + key + '" value="' + esc(value) + '"></label>';
+  function finish() {
+    const r = log(day);
+    let minutes = r.time ?? (db.active?.day === day ? Math.max(1, Math.round((Date.now() - db.active.start) / 6e4)) : "");
+    openModal(day < launch ? "Session log" : done(day) ? "Edit session" : "Finish session", "<p>" + actual(day).title + " \xB7 " + fmt(day) + '</p><form id="finish"><div class="fields">' + field("time", "Actual minutes", minutes, 1, 720) + field("effort", "Effort out of 10", r.effort, 1, 10) + wellFields(r) + '<label>Start time<input name="started" type="time" value="' + esc(r.started || startTime(day)) + '"></label><label>Gym or location<input name="location" maxlength="100" value="' + esc(r.location) + '"></label></div><label>Session notes<textarea name="notes" rows="3" maxlength="900" placeholder="Loads, energy, changes or anything to remember">' + esc(r.notes) + '</textarea></label><p>Only checked movements show as done. You can finish a modified session.</p><button class="primary wide">' + (done(day) ? "Save changes" : "Mark session complete") + "</button></form>" + (done(day) ? btn("undo", "Reopen session", "link sub") : ""));
+  }
+  function measure(d) {
+    let dt = d || today, r = db.measures[dt] || {};
+    openModal("Record progress", '<p>Fill only the readings you took. Clear a value to remove it. Select the same date later to edit.</p><form id="measure"><label>Date<input id="md" type="date" name="date" min="' + launch + '" max="' + today + '" required value="' + dt + '"></label><div id="readings"></div><button class="primary wide">Save readings</button></form>');
+    showReadings(r);
+  }
+  function showReadings(r) {
+    $("#readings").innerHTML = Object.entries(metrics).map(([k, [t, u]], i) => ([0, 4, 9].includes(i) ? (i ? "</div>" : "") + "<h3>" + { 0: "Body metrics", 4: "Strength, speed & endurance", 9: "Mobility & core" }[i] + '</h3><div class="fields">' : "") + field(k, t + " (" + u + ")", r[k], 0, k === "fat" ? 100 : 5e3)).join("") + "</div>";
+  }
+  var pad = (n) => String(Math.floor(n)).padStart(2, "0");
+  var stamp = (s) => pad(s / 60) + ":" + pad(s % 60);
+  function showTimer() {
+    const t = $("#timer"), r = db.active, sec = Math.ceil((restUntil - Date.now()) / 1e3);
+    t.hidden = !r && sec <= 0;
+    document.body.classList.toggle("timing", !t.hidden);
+    if (t.hidden) {
+      t.innerHTML = "";
+      restUntil = 0;
+      return;
+    }
+    if (sec <= 0) restUntil = 0;
+    let tag = (r?.day || "") + (sec > 0 ? "rest" : "log") + day + page;
+    if (tag !== t.dataset.tag || !t.innerHTML) {
+      t.dataset.tag = tag;
+      t.innerHTML = '<div class="wrap row">' + (sec > 0 ? "<b>Rest</b>" : btn("day:" + r.day, ic("pulse") + actual(r.day).title, "link")) + '<strong id="tick"></strong>' + (sec > 0 ? btn("stopRest", "Skip rest", "soft") : btn("endTimer", "Finish " + ic("tick", 15), "primary")) + "</div>";
+    }
+    $("#tick").textContent = stamp(sec > 0 ? sec : Math.max(0, (Date.now() - r.start) / 1e3));
+  }
+  function go(to, d) {
+    if (d) day = d;
+    page = to;
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function toggle(id, b) {
+    let r = edit(day);
+    r.items ??= {};
+    let v = r.items[id] ??= {};
+    v.done = !v.done;
+    const a = actual(day), n = Object.values(r.items).filter((x) => x.done).length;
+    b.innerHTML = v.done ? ic("tick", 16) : "";
+    b.setAttribute("aria-pressed", String(v.done));
+    b.closest(".exercise").classList.toggle("checked", v.done);
+    $(".count").textContent = n + " / " + a.blocks.flatMap((i) => i.items).length + " done";
+    store();
+  }
+  function settings() {
+    openModal("Data & backup", swatches() + '<p>Check the sync status before switching devices. Your private import contains text observations only.</p><p>Export a copy before restoring data. Keep your backup private.</p><div class="options">' + btn("export", ic("save") + "Export backup", "black") + btn("csv", "Download training CSV", "soft") + btn("import", "Import or restore", "soft") + btn("logout", "Sign out", "soft") + "</div>");
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    const [a, v] = b.dataset.go.split(":");
+    if (Object.hasOwn(pages, a)) return go(a, a === "home" || a === "dash" ? today : null);
+    switch (a) {
+      case "day":
+        go("home", v);
+        break;
+      case "prev":
+      case "next":
+      case "nextday":
+      case "today":
+        go("home", a === "today" ? today : add(day, a === "prev" ? -7 : a === "nextday" ? 1 : 7));
+        break;
+      case "close":
+        close();
+        break;
+      case "ready":
+        changeReady(v, false);
+        break;
+      case "startReady":
+        close();
+        changeReady(v, true);
+        break;
+      case "checkin":
+        readyModal();
+        break;
+      case "begin":
+        begin();
+        break;
+      case "switch":
+        close();
+        db.active = null;
+        restUntil = 0;
+        begin();
+        break;
+      case "work":
+        scrollWork();
+        break;
+      case "finish":
+        finish();
+        break;
+      case "endTimer":
+        if (db.active) {
+          go("home", db.active.day);
+          finish();
+        }
+        break;
+      case "undo":
+        edit(day).done = false;
+        close();
+        store();
+        render();
+        break;
+      case "tick":
+        toggle(v, b);
+        break;
+      case "more": {
+        let m = $("#more" + v);
+        m.hidden = !m.hidden;
+        b.setAttribute("aria-expanded", String(!m.hidden));
+        break;
+      }
+      case "clock":
+        restUntil = Date.now() + Number(v) * 1e3;
+        showTimer();
+        break;
+      case "stopRest":
+        restUntil = 0;
+        showTimer();
+        break;
+      case "measure":
+        measure(v);
+        break;
+      case "settings":
+        settings();
+        break;
+      case "export": {
+        let down = document.createElement("a");
+        down.download = "Kinetic-" + today + ".json";
+        down.href = URL.createObjectURL(new Blob([JSON.stringify({ ...db, active: null }, null, 2)], { type: "application/json" }));
+        down.click();
+        setTimeout(() => URL.revokeObjectURL(down.href), 5e3);
+        break;
+      }
+      case "import":
+        $("#import").click();
+        break;
+    }
+  });
+  document.addEventListener("change", async (e) => {
+    let el = e.target;
+    if (el.id === "metric") {
+      selected = el.value;
+      render();
+    }
+    if (el.id === "md") showReadings(db.measures[el.value] || {});
+    if (el.id === "import" && el.files[0]) {
+      try {
+        let candidate = JSON.parse(await el.files[0].text()), validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= first && iso(date(d)) === d;
+        if (candidate.v !== 1 || !candidate.measures || !candidate.logs) throw Error();
+        let fresh = { v: 1, active: null, measures: {}, logs: {}, profile: db.profile || {} };
+        for (let [d, r] of Object.entries(candidate.measures)) {
+          if (!validDate(d) || d < launch) throw Error();
+          fresh.measures[d] = {};
+          for (let [k, x] of Object.entries(r)) {
+            if (!Object.hasOwn(metrics, k) || !Number.isFinite(x) || x < 0 || x > 5e3) throw Error();
+            fresh.measures[d][k] = x;
+          }
+        }
+        for (let [d, r] of Object.entries(candidate.logs)) {
+          if (!validDate(d)) throw Error();
+          let l = fresh.logs[d] = { done: !!r.done, items: {}, notes: String(r.notes || "").slice(0, 900), effort: +r.effort || null, time: +r.time || null, ready: checkOptions.find(([k]) => k === r.ready)?.[0] };
+          for (let [id, x] of Object.entries(r.items || {})) {
+            if (!/^\d+-\d+$/.test(id)) throw Error();
+            l.items[id] = { done: !!x.done, result: String(x.result || "").slice(0, 120) };
+          }
+        }
+        restoreExtra(fresh, candidate);
+        if (candidate.profile?.reviews?.every((r) => Array.isArray(r) && r.length === 5)) fresh.profile = candidate.profile;
+        if (candidate.startOnly) {
+          if (!confirm("Import the baseline and review? Existing training entries will be kept.")) return;
+          fresh = { ...db, profile: fresh.profile, logs: { ...fresh.logs, ...db.logs }, measures: { ...fresh.measures, ...db.measures } };
+        }
+        if (candidate.startOnly || confirm("Replace your current logs and measurements with the backup?")) {
+          db = fresh;
+          restUntil = 0;
+          store();
+          close();
+          render();
+          toast("Backup restored");
+        }
+      } catch {
+        alert("Please select a valid Kinetic JSON backup. No data changed.");
+      }
+      el.value = "";
+    }
+  });
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    if (!["measure", "finish"].includes(e.target.id)) return;
+    if (e.target.id === "finish") {
+      Object.assign(edit(day), { done: true, time: +f.time || null, effort: +f.effort || null, notes: f.notes, sleep: +f.sleep || null, energy: +f.energy || null, soreness: f.soreness === "" ? null : +f.soreness, pulse: +f.pulse || null, started: f.started, location: f.location });
+      if (db.active?.day === day) db.active = null;
+      restUntil = 0;
+    } else if (e.target.id === "measure") {
+      let rec = {};
+      for (let k in metrics) if (f[k] !== "" && Number.isFinite(+f[k])) rec[k] = +f[k];
+      if (!Object.keys(rec).length) {
+        if (!db.measures[f.date]) return alert("Enter at least one reading.");
+        if (!confirm("Remove all readings for this date?")) return;
+        delete db.measures[f.date];
+      } else {
+        db.measures[f.date] = rec;
+        if (!(selected in rec)) selected = Object.keys(rec)[0];
+      }
+    }
+    close();
+    store();
+    render();
+    window.scrollTo(0, 0);
+    if (e.target.id === "finish") celebrate();
+    toast("Updated \xB7 see sync status");
+  });
+  setInterval(() => {
+    if (db.active || restUntil) showTimer();
+    if ($("#stopwatch")) $("#stopwatch").textContent = restUntil > Date.now() ? stamp(Math.ceil((restUntil - Date.now()) / 1e3)) : "Rest";
+  }, 500);
+  var palette = ["#b5f743", "#ff7364", "#ffad47", "#50e4f7", "#bf95ff", "#fa81d7"];
+  var swatches = () => '<p>Accent colour</p><div class="swatches">' + palette.map((c, i) => btn("accent:" + i, db.color === i || !db.color && !i ? ic("tick") : "", "color", 'aria-label="' + ["Lime", "Coral", "Amber", "Cyan", "Purple", "Pink"][i] + '" style="background:' + c + '"')).join("") + "</div>";
+  var startTime = (d) => db.active?.day === d ? new Date(db.active.start).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+  var wellFields = (r) => field("sleep", "Sleep (h)", r.sleep, 0, 24) + field("energy", "Energy (1\u20135)", r.energy, 1, 5) + field("soreness", "Soreness (0\u201310)", r.soreness, 0, 10) + field("pulse", "Resting HR (bpm)", r.pulse, 1, 300);
+  function chromeUI() {
+    document.documentElement.style.setProperty("--accent", palette[db.color] || palette[0]);
+    $("#bar").innerHTML = '<div class="row wrap"><b>' + pages[page][1] + '</b><button id="sync" data-go="sync" aria-live="polite">Connecting</button><div class="datebar"><span>' + ic("cal", 16) + labelDate(today) + "</span>" + btn("custom", ic("plus", 17) + "Log exercise", "primary") + icon("settings", "menu", "Appearance and backup") + "</div></div>";
+    let days = weekDays(today), n = days.filter(done).length;
+    $("#sideInfo").innerHTML = "<div><span>" + ic("pulse", 17) + " This week</span><strong>" + n + ' <small>/ 6 sessions</small></strong><div class="minidays">' + days.map((d) => btn("day:" + d, fmt(d, { weekday: "narrow" }), done(d) ? "ok" : "", 'aria-label="' + fmt(d) + '"')).join("") + "</div></div><span>" + esc(db.profile?.name || "ATHLETE") + "</span>";
+  }
+  function circle(r, amt, col, width = 9, offset = 0) {
+    let c = 2 * r * Math.PI;
+    return '<circle cx="80" cy="80" r="' + r + '" stroke="' + col + '" stroke-width="' + width + '" stroke-dasharray="' + amt * c + " " + c + '" stroke-dashoffset="' + -offset * c + '" stroke-linecap="' + (width < 14 ? "round" : "butt") + '" fill="none" transform="rotate(-90 80 80)"/>';
+  }
+  var statistic = (label, value, color) => '<div><small><i style="background:' + color + '"></i>' + label + "</small><b>" + value + "</b></div>";
+  function dash() {
+    const d = today, w = phase(d), ds = weekDays(d), p = actual(d), r = log(d), n = ds.filter(done).length;
+    const moves = ds.filter((x, i) => i === 4 || i === 5).filter(done).length, str = n - moves;
+    const triple = [n / 6, str / 4, moves / 2].map((a, i) => circle(68 - i * 15, 1, "#ffffff0e", 10) + (a ? circle(68 - i * 15, a, ["var(--accent)", "var(--tone)", "var(--cool)"][i], 10) : "")).join("");
+    const past = Object.values(r.records || {}), logged = past.reduce((a, b) => a + b.rows.length, 0);
+    const dist = w === 0 ? [25, 10, 10] : [0, 0, 0];
+    if (w === 0 && d !== launch || r.ready === "tired" || w !== 0) {
+      dist[0] = 0;
+      dist[1] = 0;
+      dist[2] = 0;
+      for (let { title, items } of p.blocks) {
+        let z = /Strength|lifts|Assistance|Core|Core & grip|speed practice|Back & arms|Trunk control|Full-body practice|Technique before speed/i.test(title) ? 1 : /pace|aerobic|steady finish/i.test(title) ? 0 : 2;
+        dist[z] += items.length;
+      }
+    }
+    const sum = dist.reduce((a, b) => a + b, 0) || 1, colors = ["var(--accent)", "var(--tone)", "var(--cool)"];
+    const times = dist.map((v, i) => v ? circle(60, Math.max(0.01, v / sum - 0.017), colors[i], 19, dist.slice(0, i).reduce((a, b) => a + b, 0) / sum) : "").join("");
+    const ready = paused(d) ? "Check symptoms" : done(d) ? "Review session" : db.active?.day === today ? "Resume session" : !p.time ? "View rest day" : "Start session";
+    const days = Array.from({ length: 7 }, (_, i) => add(today, i - 6));
+    const records = Object.values(db.logs).reduce((a, l) => a + Object.values(l.records || {}).reduce((a2, s) => a2 + s.rows.length, 0), 0);
+    const box = (label, sym, metric, unit) => "<span>" + ic(sym, 16) + "<small>" + label + "</small><strong>" + metric + " <em>" + unit + "</em></strong></span>";
+    const latest = (k) => values(k).at(-1)?.[1] ?? "\u2014";
+    return (!db.profile?.name ? '<section class="card row onboarding"><span>Set up your training history</span>' + btn("import", "Import starting file", "primary") + "</section>" : "") + '<div class="tiles"><section class="hero banner"><div class="runner"></div><div class="heroText"><div class="greet">Welcome back, ' + esc(db.profile?.name || "athlete") + "</div><h1>" + p.title + '</h1><div class="info">' + (p.time ? p.time + " min &nbsp;\xB7&nbsp; " + p.level + " &nbsp;\xB7&nbsp; " + p.blocks.length + " blocks" : "Weekly rest") + "</div>" + btn(r.done || paused(d) || !p.time || db.active?.day === d ? "home" : "begin", ic("play", 14) + ready, "primary") + '<div class="vitals">' + box("Weight", "weight", latest("weight"), "kg") + box("Waist", "target", latest("waist"), "in") + box("Chest", "pulse", latest("chest"), "in") + '</div></div></section><section class="card dial"><div class="row"><h2>Weekly activity</h2>' + icon("home", "right", "Open weekly plan") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + triple + "</svg><strong>" + Math.round(n / 6 * 100) + '%</strong></div><div class="triplet">' + statistic("All", n + "/6", colors[0]) + statistic("Lifting", str + "/4", colors[1]) + statistic("Skills", moves + "/2", colors[2]) + '</div></section><section class="card dial"><div class="row"><h2>Session split</h2>' + icon("home", "right", "View session split") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + circle(60, 1, "#ffffff0e", 19) + times + "</svg><strong>" + (p.time ? p.time : "Off") + "<small>" + (p.time ? "min" : "") + '</small></strong></div><div class="triplet">' + (w === 0 && d === launch && r.ready !== "tired" ? ["Lifting", "Core", "Mobility"] : ["Cardio", "Work", "Prep"]).map((name, i) => statistic(name, dist[i] + (w === 0 && d === launch && r.ready !== "tired" ? "m" : " drills"), colors[i])).join("") + '</div></section></div><div class="tiles second"><section class="card chartBox"><div class="row"><h2>' + ic("pulse") + " Recovery</h2>" + btn("well", "Check in " + ic("plus", 14), "link") + '</div><p>Sleep \xB7 last 7 days</p><div class="reading">' + (r.sleep != null ? r.sleep + " h" : "\u2014") + " <small>" + (r.sleep != null ? "last night" : "No sleep entry today") + '</small></div><div class="slp">' + days.map((x) => '<div><i style="height:' + Math.min((log(x).sleep || 0) * 8 + 2, 100) + "%;" + (log(x).sleep ? "" : "background:#44454a") + '"></i>' + fmt(x, { weekday: "short" }) + "</div>").join("") + "</div><p>Energy " + (r.energy ?? "\u2014") + "/5 &nbsp;\xB7&nbsp; Soreness " + (r.soreness ?? "\u2014") + '/10</p></section><section class="card chartBox"><div class="row"><h2>Training cycle</h2>' + btn("guide", "Plan " + ic("arrow", 14), "link") + "</div><p>" + phases[w] + (w === 0 ? " week" : " \xB7 Week " + w + "/4") + "</p>" + cyclePlot(d) + '<p class="extra">Three build weeks and one recovery week. Review progress every 14 days.</p></section><section class="card chartBox upcoming"><div class="row"><h2>Upcoming workouts</h2>' + btn("home", "All " + ic("arrow", 14), "link") + "</div>" + [1, 2, 3].map((i) => {
+      let x = add(d, i), a = actual(x);
+      return btn("day:" + x, "<i>" + ic(a.time ? a.level === "Easy" ? "pulse" : "weight" : "shield") + "</i><div>" + a.title + "<small>" + (a.time ? a.time + " min \xB7 " : "") + a.level + "</small></div><small>" + fmt(x, { weekday: "short" }) + "</small>", "up");
+    }).join("") + '</section></div><section class="card last"><div class="row"><h2>Training log</h2>' + btn("journal", "Open logbook " + ic("arrow", 15), "link") + "</div><p>" + logged + " sets or intervals today &nbsp;\xB7&nbsp; " + records + " across all sessions. " + (records ? "Select a date to add or edit entries." : "Select a date to start logging your workouts.") + '</p><div class="days">' + ds.map((x) => btn("day:" + x, '<span class="line">' + fmt(x, { weekday: "short", day: "numeric" }) + (done(x) ? ic("tick", 14) : "") + "</span><strong>" + actual(x).short + "</strong>", "day" + (x === d ? " chosen" : ""))).join("") + "</div></section>";
+  }
+  var kinds = {
+    lift: ["Strength", ["kg", "reps", "rir", "rest", "tempo"]],
+    cardio: ["Cardio", ["min", "km", "bpm", "rpm", "grade", "level", "kcal"]],
+    speed: ["Speed", ["sec", "m", "rpm", "rest", "level"]],
+    mobility: ["Mobility & core", ["reps", "sec", "cm", "kg", "rest"]],
+    hold: ["Stretch & hold", ["sec", "cm", "rest"]],
+    carry: ["Loaded carry", ["kg", "m", "sec", "rest"]]
+  };
+  var labels = { kg: "Load (kg)", reps: "Reps", rir: "Reps left", rest: "Rest (s)", tempo: "Tempo", min: "Time (min)", km: "Distance (km)", bpm: "Heart rate", rpm: "Cadence (rpm)", grade: "Incline (%)", level: "Resistance", kcal: "Energy (kcal)", sec: "Time (s)", m: "Distance (m)", cm: "Range (cm)", rpe: "Effort /10", side: "Side", type: "Set type", note: "Set note" };
+  var keys = Object.keys(labels);
+  var kindOf = (e) => /bike accelerations|bike spin-ups/i.test(e.name) ? "speed" : /bike|cardio|walk/i.test(e.name) ? "cardio" : /carry/i.test(e.name) ? "carry" : /stretch/i.test(e.name) ? "hold" : /dead bug|pallof|rotations|wall|switches|march|supported squat/i.test(e.name) ? "mobility" : "lift";
+  var options = (values2, sel) => values2.map((t) => "<option " + (sel === t ? "selected" : "") + ">" + t + "</option>").join("");
+  var draft;
+  var idLog;
+  var logDate;
+  var prevSet;
+  var getSummary = (r) => Object.entries(r).filter(([k, v]) => v !== "" && v != null && v !== "Both" && v !== "Working" && v !== "\u2014" && keys.includes(k)).map(([k, v]) => ({ kg: v + " kg", reps: v + " reps", rir: v + " RIR", rest: v + " s rest", min: v + " min", km: v + " km", bpm: v + " bpm", rpm: v + " rpm", grade: v + "% incline", sec: v + " s", m: v + " m", cm: v + " cm", rpe: "RPE " + v, kcal: v + " kcal", tempo: "Tempo " + v, level: "Resistance " + v })[k] ?? v).join(" \xB7 ");
+  var totals = (e) => e.rows.map(getSummary).join("  /  ");
+  function exerciseSummary(d) {
+    let list = Object.entries(log(d).records || {});
+    return list.map(([id, e]) => '<article class="history"><div class="row"><b>' + esc(e.name) + "</b>" + btn("editlog:" + d + ":" + id, ic("note", 15) + " Edit", "link") + "</div><p>" + esc(e.gear || kinds[e.kind][0]) + " \xB7 " + e.rows.length + " " + (e.rows.length === 1 ? "entry" : "entries") + "</p>" + e.rows.map((row, i) => '<p class="setLine"><b>' + (i + 1) + "</b> " + esc(getSummary(row)) + "</p>").join("") + (e.note ? "<p>" + esc(e.note) + "</p>" : "") + "</article>").join("");
+  }
+  function sessionLog(d) {
+    if (d > today) return "";
+    return '<section class="card logcard"><div class="row"><h2>Exercise log</h2>' + btn("add:" + d, ic("plus", 16) + "Add exercise", "soft") + "</div>" + (exerciseSummary(d) || "<p>Record the sets, intervals or stretches you performed. Add alternatives and extra exercises here.</p>") + (d < launch ? btn("finish", "Edit session details", "link sub") : "") + "</section>";
+  }
+  function journal() {
+    const logs = Object.keys(db.logs).sort().reverse().filter((d) => done(d) || Object.keys(log(d).records || {}).length || log(d).sleep || log(d).energy || log(d).soreness != null || log(d).pulse);
+    return intro("Training logbook", "Add exercises to any date from 21 December 2026. Open the day to record session duration, effort, location and notes.") + '<div class="row tools"><input type="search" id="find" placeholder="Search by exercise, date or note" aria-label="Search logbook">' + btn("custom", ic("plus", 16) + "Log exercise", "primary") + btn("csv", ic("save", 16) + "CSV", "soft") + '</div><div class="review journal">' + logs.map((d) => {
+      let r = log(d);
+      return '<section class="card"><div class="row">' + btn("day:" + d, fmt(d, { day: "numeric", month: "short", year: "numeric" }) + " \xB7 " + actual(d).title + ic("arrow", 15), "link") + btn("add:" + d, ic("plus", 14) + "Add", "soft") + "</div><p>" + [done(d) ? "Complete" : "Open", r.started, r.location, r.time ? r.time + " min" : "", r.effort ? "Effort " + r.effort + "/10" : "", r.ready ? checkOptions.find((x) => x[0] === r.ready)?.[1] : "", r.sleep != null ? r.sleep + " h sleep" : "", r.energy ? "Energy " + r.energy + "/5" : "", r.soreness != null ? "Soreness " + r.soreness + "/10" : "", r.pulse ? r.pulse + " bpm resting" : "", r.notes].filter(Boolean).map(esc).join(" \xB7 ") + "</p>" + exerciseSummary(d) + "</section>";
+    }).join("") + '</div><p id="noresults" hidden>No matching entries.</p>';
+  }
+  function beginRecord(d, id, exercise) {
+    logDate = d;
+    idLog = id || "c" + Date.now();
+    let existing = log(d).records?.[idLog];
+    draft = existing ? structuredClone(existing) : { kind: exercise ? kindOf(exercise) : "lift", name: exercise?.name || "", gear: "", note: "", rows: [{}] };
+    let canDate = !existing && !exercise;
+    openModal(existing ? "Edit exercise" : "Log exercise", '<form id="record"><div class="fields"><label>Training date<input ' + (canDate ? "" : "readonly") + ' type="date" id="logdate" min="' + first + '" max="' + today + '" required value="' + d + '"></label><label>Category<select id="kind">' + Object.keys(kinds).map((k) => '<option value="' + k + '" ' + (draft.kind === k ? "selected" : "") + ">" + kinds[k][0] + "</option>").join("") + '</select></label></div><label>Exercise<input id="liftname" required maxlength="100" placeholder="e.g. Goblet squat" list="names" value="' + esc(draft.name) + '"></label><datalist id="names">' + Array.from(new Set(Object.values(db.logs).flatMap((x) => Object.values(x.records || {}).map((y) => y.name)))).map((n2) => '<option value="' + esc(n2) + '"></option>').join("") + '</datalist><div id="prior"></div><label class="equipment">Equipment or variation<input id="gear" maxlength="120" placeholder="e.g. 15 kg per hand, neutral grip" value="' + esc(draft.gear) + '"></label>' + (exercise ? '<p class="prescription">Plan \xB7 ' + exercise.dose + (exercise.rest ? " \xB7 " + exercise.rest + " s rest" : "") + "</p>" : "") + '<div class="stopBar"><b id="stopwatch">Rest</b>' + [45, 60, 90, 120].map((t) => btn("clock:" + t, t + "s", "tiny")).join("") + btn("stopRest", "Clear", "link") + '</div><div id="sets"></div><div class="row">' + btn("addset", ic("plus", 14) + "Add set", "soft") + btn("duplicate", "Copy last set", "link") + '</div><label class="equipment">Exercise notes<textarea id="exnote" maxlength="800" rows="2" placeholder="Form, range, substitutions or discomfort">' + esc(draft.note) + '</textarea></label><div class="savebar"><button class="primary wide">Save exercise</button></div>' + (existing ? btn("deleteRec", "Remove exercise", "link sub") : "") + "</form>");
+    setRows();
+    previous();
+    const f = $("#record");
+    if (exercise) {
+      let conf = document.createElement("details");
+      conf.innerHTML = "<summary>Change exercise or equipment</summary>";
+      f.prepend(conf);
+      conf.append(f.querySelector(".fields"), $("#liftname").parentNode, f.querySelector(".equipment"));
+      let t = document.createElement("h3");
+      t.textContent = draft.name;
+      f.prepend(t);
+    }
+    let n = $("#exnote").parentNode, notes = document.createElement("details");
+    notes.innerHTML = "<summary>Notes</summary>";
+    n.before(notes);
+    notes.append(n);
+    $("#sets").querySelector("input")?.focus({ preventScroll: true });
+    if (!exercise && !existing) $("#liftname").focus();
+  }
+  function previous() {
+    const query = $("#liftname").value.trim().toLowerCase();
+    let d = $("#logdate").value, old = Object.keys(db.logs).filter((x) => x < d).sort().reverse().flatMap((x) => Object.values(log(x).records || {}).map((y) => [x, y])).find(([x, y]) => y.name.toLowerCase() === query);
+    $("#prior").innerHTML = old ? "<p>Last time \xB7 " + fmt(old[0]) + "<br>" + esc(totals(old[1])) + "</p>" + btn("reuse", "Use previous set", "link") : "";
+    prevSet = old?.[1];
+  }
+  function setRows() {
+    let r = draft;
+    $("#sets").innerHTML = r.rows.map((row, i) => '<div class="setbox"><div class="row"><b>' + (r.kind === "cardio" || r.kind === "speed" ? "Interval " : "Set ") + (i + 1) + "</b>" + (r.rows.length > 1 ? icon("remset:" + i, "close", "Remove set " + (i + 1)) : "") + '</div><div class="setgrid">' + [...kinds[r.kind][1], "rpe", "side", "type", "note"].map((k) => {
+      let choices = k === "side" ? ["Both", "Left", "Right", "Each side"] : k === "type" ? ["Working", "Warm-up", "Drop", "Back-off", "Test", "Recovery"] : null;
+      let isText = ["tempo", "note", "level"].includes(k);
+      let attr = 'data-idx="' + i + '" data-key="' + k + '"';
+      return '<label class="f' + k + '">' + labels[k] + (choices ? "<select " + attr + ">" + options(choices, row[k]) + "</select>" : "<input " + attr + (isText ? ' maxlength="160"' : ' type="number" inputmode="decimal" min="0" max="' + (k === "rpe" ? 10 : 1e6) + '" step="any"') + ' value="' + esc(row[k]) + '" placeholder="\u2014">') + "</label>";
+    }).join("") + "</div></div>").join("");
+    for (const box of document.querySelectorAll(".setbox")) {
+      let more = document.createElement("details");
+      more.innerHTML = '<summary>Details</summary><div class="setgrid"></div>';
+      let g = box.querySelector(".setgrid");
+      g.after(more);
+      more.querySelector("div").append(...[...g.children].slice(2));
+      g.classList.add("quick");
+    }
+  }
+  function saveEntry() {
+    let d = $("#logdate").value;
+    let rec = { kind: draft.kind, name: $("#liftname").value.trim(), gear: $("#gear").value.trim(), note: $("#exnote").value.trim(), rows: draft.rows.map((x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => v !== "" && [...kinds[draft.kind][1], "rpe", "side", "type", "note"].includes(k)))).filter((x) => Object.keys(x).some((k) => !["side", "type"].includes(k))) };
+    if (!rec.name || !rec.rows.length) {
+      alert("Enter the exercise name and at least one result or set note. Empty sets are skipped.");
+      return;
+    }
+    const l = edit(d);
+    (l.records ??= {})[idLog] = rec;
+    if (idLog[0] === "p") {
+      (l.items ??= {})[idLog.slice(1)] = { done: true, result: rec.rows.length + " logged \xB7 " + getSummary(rec.rows.at(-1)).slice(0, 105) };
+    }
+    store();
+    close();
+    if (page !== "home" || day !== d) go("journal");
+    else render();
+    celebrate();
+    toast("\u2713 Logged \xB7 " + rec.rows.length + (rec.rows.length === 1 ? " set" : " sets"));
+  }
+  function exportCSV() {
+    const out = [["Date", "Session", "Complete", "Start", "Gym", "Minutes", "Session effort", "Readiness", "Sleep hours", "Energy", "Soreness", "Resting HR", "Session notes", "Exercise", "Category", "Equipment", "Exercise notes", "Set", ...Object.values(labels)]];
+    for (let d of Object.keys(db.logs).sort()) {
+      const r = log(d), base = [d, actual(d).title, !!r.done, r.started, r.location, r.time, r.effort, r.ready, r.sleep, r.energy, r.soreness, r.pulse, r.notes];
+      const data = Object.values(r.records || {});
+      if (!data.length) out.push([...base, ...Array(out[0].length - base.length).fill("")]);
+      for (let e of data) e.rows.forEach((row, i) => out.push([...base, e.name, e.kind, e.gear, e.note, i + 1, ...keys.map((k) => row[k])]));
+    }
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + out.map((row) => row.map((v) => {
+      let x = String(v ?? "");
+      if (/^[=+@\-\t\r]/.test(x)) x = "'" + x;
+      return '"' + x.replaceAll('"', '""') + '"';
+    }).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "Kinetic-sets-" + today + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 6e3);
+  }
+  function restoreExtra(db2, src) {
+    db2.color = Number.isInteger(src.color) && palette[src.color] ? src.color : 0;
+    for (let [d, r] of Object.entries(src.logs)) {
+      let target = db2.logs[d];
+      target.started = String(r.started || "").slice(0, 5);
+      target.location = String(r.location || "").slice(0, 100);
+      for (let k of ["sleep", "soreness", "energy", "pulse"]) if (Number.isFinite(r[k])) target[k] = r[k];
+      target.records = {};
+      for (let [id, e] of Object.entries(r.records || {})) {
+        if (!/^(p\d+-\d+|c[0-9p-]+)$/.test(id) || !Object.hasOwn(kinds, e.kind) || !Array.isArray(e.rows) || !e.rows.length) throw Error();
+        target.records[id] = { name: String(e.name).slice(0, 100), gear: String(e.gear || "").slice(0, 120), note: String(e.note || "").slice(0, 800), kind: e.kind, rows: e.rows.map((r2) => Object.fromEntries(Object.entries(r2).filter(([k]) => keys.includes(k)).map(([k, v]) => [k, String(v).slice(0, 160)]))) };
+      }
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    const [a, v, x] = b.dataset.go.split(":");
+    switch (a) {
+      case "repeatSet":
+      case "undoSet": {
+        const r = edit(day), rec = r.records?.["p" + v];
+        if (!rec?.rows?.length || day > today || paused(day) || r.done) return;
+        if (a === "repeatSet") rec.rows.push({ ...rec.rows.at(-1) });
+        else if (rec.rows.length > 1) rec.rows.pop();
+        const count = rec.rows.length;
+        (r.items ??= {})[v] = { done: true, result: count + " logged \xB7 " + getSummary(rec.rows.at(-1)).slice(0, 105) };
+        store();
+        render();
+        toast(count + (count === 1 ? " entry saved" : " entries saved"));
+        if (a === "repeatSet") celebrate();
+        break;
+      }
+      case "custom":
+        beginRecord(page === "home" && day <= today ? day : today);
+        break;
+      case "add":
+        beginRecord(v);
+        break;
+      case "editlog":
+        beginRecord(v, x);
+        break;
+      case "record": {
+        const [i, j] = v.split("-");
+        beginRecord(day, "p" + v, actual(day).blocks[i].items[j]);
+        break;
+      }
+      case "reuse":
+        if (prevSet?.kind === draft.kind) {
+          draft.rows[draft.rows.length - 1] = { ...prevSet.rows.at(-1) };
+          setRows();
+        } else toast("Choose the matching category first");
+        break;
+      case "addset":
+      case "duplicate":
+        draft.rows.push(a === "duplicate" ? { ...draft.rows.at(-1) } : {});
+        setRows();
+        $("#sets").lastElementChild.scrollIntoView({ block: "nearest" });
+        break;
+      case "remset":
+        draft.rows.splice(+v, 1);
+        setRows();
+        break;
+      case "deleteRec":
+        if (confirm("Remove this exercise and its entries?")) {
+          let l = edit(logDate);
+          delete l.records[idLog];
+          if (idLog.startsWith("p") && l.items) delete l.items[idLog.slice(1)];
+          store();
+          close();
+          render();
+        }
+        break;
+      case "csv":
+        exportCSV();
+        break;
+      case "well":
+        openModal("Recovery check-in", "<p>" + labelDate(today) + '</p><form id="wellness"><div class="fields">' + wellFields(log(today)) + '</div><button class="primary wide">Save check-in</button></form>');
+        break;
+      case "accent":
+        db.color = +v;
+        store();
+        render();
+        $(".swatches").outerHTML = swatches().slice(swatches().indexOf("<div"));
+        break;
+    }
+  });
+  document.addEventListener("input", (e) => {
+    let el = e.target;
+    if (el.dataset.key) draft.rows[+el.dataset.idx][el.dataset.key] = el.value;
+    if (el.id === "find") {
+      let q = el.value.trim().toLowerCase(), count = 0;
+      document.querySelectorAll(".journal section").forEach((a) => {
+        a.hidden = !a.textContent.toLowerCase().includes(q);
+        if (!a.hidden) count++;
+      });
+      $("#noresults").hidden = !!count;
+    }
+    if (el.id === "liftname" || el.id === "logdate") previous();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset.key) draft.rows[+e.target.dataset.idx][e.target.dataset.key] = e.target.value;
+    if (e.target.id === "kind") {
+      draft.kind = e.target.value;
+      setRows();
+    }
+  });
+  document.addEventListener("submit", (e) => {
+    if (e.target.id === "record") {
+      e.preventDefault();
+      saveEntry();
+    }
+    if (e.target.id === "wellness") {
+      e.preventDefault();
+      for (const [k, v] of new FormData(e.target)) edit(today)[k] = v === "" ? null : +v;
+      store();
+      close();
+      render();
+      toast("Recovery check-in saved");
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || $("#modal").open) return;
+    let next = getToday();
+    if (next !== today && next >= launch) {
+      if (day === today && !db.active) day = next;
+      today = next;
+      render();
+    }
+  });
+  function celebrate() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let sparkle = document.createElement("div");
+    sparkle.className = "spark";
+    sparkle.innerHTML = ic("tick", 35);
+    document.body.append(sparkle);
+    for (let i = 0; i < 15; i++) {
+      const p = document.createElement("i");
+      sparkle.append(p);
+      const a = 2 * Math.PI * i / 15, rad = 58 + Math.random() * 65;
+      p.animate([{ opacity: 0, transform: "translate(0,0)" }, { opacity: 1, offset: 0.26 }, { opacity: 0, transform: "translate(" + Math.cos(a) * rad + "px," + Math.sin(a) * rad + "px) rotate(270deg)" }], { duration: 680, easing: "cubic-bezier(.17,.68,.32,1)" });
+    }
+    setTimeout(() => sparkle.remove(), 900);
+  }
+  document.addEventListener("click", (e) => {
+    let a = e.target.closest("[data-go]")?.dataset.go;
+    if (a === "logout") window.cloud.logout();
+    if (a === "sync") window.cloud.sync();
+  });
+  window.mountTraining = (state) => {
+    db = state || init();
+    document.body.classList.remove("locked");
+    $("#login").hidden = true;
+    render();
+  };
+  function fortnight() {
+    const details = [
+      ["Establish the baseline", "Finish each set with 3 clean reps left in week 1 and 2 reps left in week 2. Record a comfortable press, squat, row, 20-minute distance and both ankle reaches."],
+      ["Build, then recover", "Only add load to lifts that stayed smooth. Take a lighter fourth week. Compare week 3 against week 1 and rate shoulder comfort, energy and sleep."],
+      ["Build the second block", "Repeat week 2 loads if they felt good. Add a rep or the smallest load increase where earned. Compare the same 20-minute route or bike setting."],
+      ["Review the full cycle", "Use submaximal sets in week 7. Take week 8 light, with no speed efforts. Recheck ankle, overhead and toe reach, trunk control and 20-minute distance."]
+    ];
+    return '<section class="card review14"><div class="row"><h2>Eight-week plan</h2>' + btn("progress", "Log checks " + ic("arrow", 15), "link") + '</div><p>Review every second Sunday. Keep load steady if recovery is mixed. Bring the easier week forward if fatigue accumulates.</p><div class="fort">' + details.map(([t, body], i) => {
+      const d = add(first, 7 + 14 * i), end = add(d, 13), count = Array.from({ length: 14 }, (_, j) => add(d, j)).filter((x) => diff(x) % 7 !== 6 && done(x)).length;
+      return "<article>" + btn("day:" + d, "Weeks " + (i * 2 + 1) + "\u2013" + (i * 2 + 2) + " \xB7 " + fmt(d) + " \u2013 " + fmt(end) + ic("arrow", 14), "link") + "<h3>" + t + "</h3><p>" + body + "</p><small>" + count + " / 12 sessions logged \xB7 Review " + fmt(end) + "</small></article>";
+    }).join("") + "</div></section>";
+  }
+})();
