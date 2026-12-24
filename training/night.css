@@ -504,3 +504,6 @@ dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
 .setgrid.quick.liftQuick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .liftQuick input{min-width:0;padding-inline:3px}
 @media(max-width:375px){.liftQuick label{font-size:11px}.liftQuick input{font-size:19px}}
+
+@media(min-width:701px){.focusDays.priorities{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.runCue>.row{flex-wrap:wrap}
