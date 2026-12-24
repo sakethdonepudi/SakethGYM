@@ -229,3 +229,119 @@ summary{padding:11px 0;color:var(--accent);cursor:pointer;font-size:13px;font-we
 .repeatset{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px;align-items:center;margin:-2px 23px 12px}
 .repeatset .soft,.repeatset .link{min-height:40px;font-size:13px}
 @media(max-width:560px){.repeatset{margin-inline:13px}.last .day .line{flex-direction:column;align-items:center;gap:2px;white-space:nowrap;height:auto}.last .day{padding:9px 1px;min-height:60px}.last .day .line span{font-size:9px}}
+
+/* Food log and daily calorie budget */
+.foodStrip,.foodLayout,.goalCells,.foodLine,.kWeek,.foodForm{display:grid}
+.foodStrip{grid-template-columns:max-content 1fr max-content;align-items:center;gap:34px;margin:0 0 16px;padding:17px 24px}
+.foodTitle{font-size:18px;letter-spacing:-.45px;gap:10px}
+.foodTitle svg,.kProgress b,.foodLine strong,.kWeek .picked small,.foodEmpty svg{color:var(--accent)}
+.foodStrip .primary{min-height:40px}
+.foodStrip .kProgress strong{font-size:20px}
+.foodStrip .kProgress small{font-size:14px}
+.foodStrip .kProgress b{font-size:13px}
+.foodStrip .track{height:6px;margin-top:8px}
+.foodHead{margin:5px 0 20px;flex-wrap:wrap}
+.foodHead h1{margin:0}
+#foodDate{width:150px;max-width:100%;padding:6px 0;background:transparent;border:none;font-size:15px}
+.foodLayout{grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);align-items:start;gap:16px}
+.foodLayout>div,.foodLayout>aside{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.foodLayout .card{padding:24px}
+.foodLayout p{font-size:13px}
+.foodLayout .dailyFood{background:radial-gradient(ellipse at 0 0,var(--tint),transparent 84%),linear-gradient(135deg,#19191e,#111115)}
+.dailyFood .kProgress{margin:13px 0 18px}
+.kProgress .row{align-items:baseline;flex-wrap:wrap;gap:5px}
+.kProgress,.foodLine,.goalCells,.kWeek{font-variant-numeric:tabular-nums}
+.kProgress strong{font-size:37px;letter-spacing:-.05em;font-weight:670}
+.kProgress strong small{font-size:17px;letter-spacing:0}
+.kProgress b{font-size:17px}
+.kProgress b.surplus{color:#ffc483}
+.track{width:100%;height:9px;border-radius:10px;margin-top:13px;overflow:hidden;background:#ffffff13}
+.track i,.kWeek span i{display:block;background:linear-gradient(90deg,var(--tone),var(--accent));border-radius:inherit;transform-origin:left}
+.track i{height:100%}.track i.over{background:#ffc483}
+.foodForm{margin-top:16px;grid-template-columns:minmax(120px,1fr) minmax(72px,.46fr) minmax(82px,.48fr) max-content;align-items:end;gap:10px}
+.foodForm input,.foodForm button{height:46px}
+.foodForm input{padding:10px 12px;font-size:16px}
+.foodForm .primary{padding:10px 15px}
+.foodRecent{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:16px}
+.foodRecent small{margin-right:3px}
+.recentChip{display:block;border-radius:18px;font-size:12px;background:#ffffff08;color:#dddee4;padding:7px 12px;border:1px solid #ffffff14;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recentChip:hover{color:var(--accent);border-color:var(--border)}
+dialog .foodForm{grid-template-columns:1fr 1fr}
+dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
+.foodLine{grid-template-columns:minmax(0,1fr) 17% 17% 76px;gap:10px;align-items:center;text-align:right;border-top:1px solid #ffffff12;padding:9px 0;font-size:14px}
+.foodLine>:first-child{text-align:left}
+.foodLine b,.foodLine span,.foodLine strong{overflow-wrap:anywhere}
+.foodLine div{display:flex;align-items:center;justify-content:flex-end}
+.foodLine button{color:var(--sub)}
+.foodLine button:hover{color:var(--accent)}
+.foodLine.headerLine{border:0;color:var(--sub);font-weight:550;letter-spacing:1px;font-size:10px;text-transform:uppercase;margin-top:14px}
+.foodComplete{padding-top:13px;border-top:1px solid #ffffff12;gap:18px}
+.foodComplete button{flex-shrink:0;min-height:40px;font-size:13px}
+.foodComplete small{max-width:320px}
+.foodEmpty{padding:26px 0 9px;text-align:center}
+.foodEmpty p{margin-top:5px}
+.goalCells{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px;margin:23px 0 18px}
+.goalCells strong{display:block;font-size:clamp(17px,1.44vw,23px);margin-top:6px;letter-spacing:-.04em}
+.goalCells>div:first-child strong{color:var(--accent)}
+.dailyGoals p{border-top:1px solid #ffffff12;padding-top:14px}
+.reviewK .rule,.kLegend{font-size:13px}
+.reviewK .rule b{text-align:right}
+.kWeek{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:18px}
+.kWeek button{display:grid;gap:6px;padding:6px;grid-template-columns:1fr;border-radius:10px;min-width:0}
+.kWeek button:hover,.kWeek button.picked{background:var(--tint)}
+.kWeek button small{font-size:11px;overflow-wrap:anywhere}
+.kWeek span{display:block;position:relative;height:80px;background:#ffffff09;border-radius:6px;margin-top:2px}
+.kWeek span i{position:absolute;bottom:0;width:100%;background:var(--tone);transform-origin:bottom}
+.kWeek .full span i{background:var(--accent)}
+.kWeek em{height:1px;position:absolute;left:0;right:0;border-top:1px dashed #ffffff52}
+.kLegend{border-top:1px solid #ffffff12;margin-top:14px;padding-top:14px}
+@media(prefers-reduced-motion:no-preference){
+ .foodLayout .card,.foodStrip,.foodLine:not(.headerLine){animation:floatIn .24s ease-out both}
+ .track i{animation:wipeCal .45s cubic-bezier(.22,.78,.3,1)}
+ .kWeek span i{animation:riseCal .45s ease-out}
+ @keyframes wipeCal{from{transform:scaleX(0)}}
+ @keyframes riseCal{from{transform:scaleY(0)}}
+}
+@media(max-width:1240px){
+ .foodLayout{grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:12px}
+ .foodLayout .card{padding:18px}.foodLayout>div,.foodLayout>aside{gap:12px}
+ .foodForm{gap:8px}.foodForm .primary{padding-inline:11px}
+ .foodStrip{padding:14px 18px;gap:18px}
+}
+@media(min-width:721px) and (max-width:1010px){
+ .top nav button{padding-inline:6px;font-size:12px}.top nav button svg{display:none}
+}
+@media(max-width:923px){
+ .foodLayout{grid-template-columns:minmax(0,1fr)}
+ .foodLayout>aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .foodLayout>aside>.row{grid-column:1/-1}
+}
+@media(max-width:720px){
+ .top nav{grid-template-columns:repeat(7,minmax(0,1fr));height:auto}
+ .top nav button{justify-content:center;font-size:12px;padding-inline:0}
+ .foodStrip{grid-template-columns:1fr max-content;gap:10px;margin-bottom:10px}
+ .foodTitle{justify-self:start;font-size:17px}.foodStrip .kProgress{grid-column:1/-1;grid-row:2}
+ .foodStrip .primary{font-size:13px;min-height:36px;padding:9px 12px}
+ .foodLayout>aside{grid-template-columns:minmax(0,1fr)}
+ .foodHead h1{font-size:27px}.foodHead{margin:0 0 13px}
+ .foodLayout .card{padding:17px}
+ .foodForm{grid-template-columns:1fr 1fr;gap:10px}
+ .foodForm .itemLabel,.foodForm button{grid-column:1/-1}
+ .foodForm input,.foodForm button{height:44px}
+ .kProgress strong{font-size:31px}.kProgress strong small,.kProgress b{font-size:14px}
+ .foodLine{gap:6px;grid-template-columns:minmax(0,1fr) 15% 16% 72px;font-size:13px}
+ .kWeek{gap:3px}.kWeek button{padding:4px 2px}.kWeek button small{font-size:10px}
+ .foodComplete{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:600px){
+ .top nav{grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+ .top nav button{grid-column:span 3;height:34px}
+ .top nav button:nth-child(n+5){grid-column:span 4}
+ .foodHead>.row{gap:6px}.foodHead .picker{gap:0}
+ #foodDate{width:135px;font-size:14px}
+ .foodRecent{gap:5px}.recentChip{max-width:130px}
+}
+@media(max-width:380px){
+ .foodLayout .card{padding:13px}.foodLine{gap:3px;grid-template-columns:minmax(0,1fr) 17% 15% 66px}
+ .top nav button{font-size:11px}
+}
