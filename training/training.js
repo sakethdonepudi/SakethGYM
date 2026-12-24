@@ -337,12 +337,12 @@
   function home() {
     const p = actual(day), ds = weekDays(day), w = phase(day), n = ds.filter(done).length, rec = log(day), blocker = paused(day);
     const completed = done(day), up = db.active?.day === day, history2 = day < launch;
-    const right = day > today ? "Preview workout" : completed ? "Review log" : up ? "Resume session" : blocker ? "Review check-in" : "Start session";
+    const right = day > today ? "Preview workout" : completed ? "View logged sets" : up ? "Resume session" : blocker ? "Review check-in" : "Start session";
     const sessions = ds.map((d, i) => {
       let a = actual(d);
       return btn("day:" + d, '<span class="line"><span>' + fmt(d, { weekday: "short" }) + " <b>" + fmt(d, { day: "numeric" }) + "</b></span>" + (done(d) ? '<i class="check">' + ic("tick", 13) + "</i>" : d === today ? '<i class="dot"></i>' : "") + "</span><strong>" + a.short + "</strong>", "day" + (d === day ? " chosen" : ""), 'aria-pressed="' + (d === day) + '"');
     }).join("");
-    return '<div class="heading row"><div><div class="eyebrow accent"><span class="dash"></span> ' + (w ? "Week " + (trainingWeek(day) + 1) + " &nbsp; / &nbsp; " + phaseNames(day)[w] : "Training history") + '</div><h1>Training overview</h1></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("prev", ic("left", 16), "icon", 'aria-label="Previous week" ' + (!week(day) ? "disabled" : "")) + "<b>" + range(ds) + "</b>" + icon("next", "right", "Next week") + '</div></div></div><section class="days" aria-label="Weekly training">' + sessions + "</section>" + (w ? '<div class="weekRibbon"><div><b>' + track(day)[0] + "</b><small>" + fmt(day, { weekday: "short", day: "numeric", month: "short" }) + " \xB7 " + (rec.ready === "tired" ? "Reduced" : phaseNames(day)[w]) + "</small></div>" + btn("road:" + day, "View plan " + ic("arrow", 14), "link") + "</div>" : "") + '<div class="grid"><div class="col"><section class="hero">' + art + '<div class="heroText"><div class="eyebrow"><span class="lightDot"></span> ' + status(day) + " &nbsp; / &nbsp; " + p.focus + "</div><h2>" + p.title + '</h2><div class="meta">' + (p.time ? "<span>" + ic("time", 17) + p.time + " min</span><span>" + ic("signal", 17) + p.level + "</span><span>" + ic("layers", 17) + p.blocks.length + " blocks</span>" : "<span>" + labelDate(day) + "</span>") + "</div>" + (p.blocks.length ? btn(completed ? "finish" : blocker ? "checkin" : day > today || up ? "work" : "begin", ic(completed ? "note" : day > today ? "down" : "play", 16) + right, "primary") : history2 ? btn("finish", ic("note") + " Session log", "primary") : btn("nextday", "Next session " + ic("arrow"), "primary")) + "</div></section>" + workout(p, rec, completed) + sessionLog(day) + '</div><aside class="col"><section class="card weekly"><div class="row"><h2>Weekly progress</h2>' + ic("chart", 19) + '</div><div class="ringWrap"><div class="ring" style="--done:' + n * 60 + 'deg"><div><strong>' + n + '<small> / 6</small></strong><span>sessions</span></div></div><div><div class="big">' + Math.round(n / 6 * 100) + "%</div><b>Complete</b><p>" + (n === 6 ? "All sessions logged" : 6 - n + " session" + (n === 5 ? "" : "s") + " remaining") + '</p></div></div><div class="row rule"><span>' + phaseNames(day)[w] + "</span>" + btn("road:" + day, "View plan " + ic("arrow", 15), "link") + "</div></section>" + checkCard(p, rec, completed) + '<section class="card cycle"><div class="row"><h2>Training cycle</h2>' + ic("pulse", 20) + "</div><p>" + (rec.ready === "tired" ? phaseTips(day)[4] : dayTip(day)) + "</p>" + cyclePlot(day) + '</section><section class="card"><div class="row"><h2>Body metrics</h2>' + btn("progress", "View all " + ic("arrow", 14), "link") + "</div>" + ["weight", "waist", "chest", "fat"].map((k) => {
+    return '<div class="heading row"><div><div class="eyebrow accent"><span class="dash"></span> ' + (w ? "Week " + (trainingWeek(day) + 1) + " &nbsp; / &nbsp; " + phaseNames(day)[w] : "Training history") + '</div><h1>Training overview</h1></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("prev", ic("left", 16), "icon", 'aria-label="Previous week" ' + (!week(day) ? "disabled" : "")) + "<b>" + range(ds) + "</b>" + icon("next", "right", "Next week") + '</div></div></div><section class="days" aria-label="Weekly training">' + sessions + "</section>" + (w ? '<div class="weekRibbon"><div><b>' + track(day)[0] + "</b><small>" + fmt(day, { weekday: "short", day: "numeric", month: "short" }) + " \xB7 " + (rec.ready === "tired" ? "Reduced" : phaseNames(day)[w]) + "</small></div>" + btn("road:" + day, "View plan " + ic("arrow", 14), "link") + "</div>" : "") + '<div class="grid"><div class="col"><section class="hero">' + art + '<div class="heroText"><div class="eyebrow"><span class="lightDot"></span> ' + status(day) + " &nbsp; / &nbsp; " + p.focus + "</div><h2>" + p.title + '</h2><div class="meta">' + (completed && Object.keys(rec.records || {}).length ? "<span>" + historyStats(rec).text + "</span>" : p.time ? "<span>" + ic("time", 17) + p.time + " min</span><span>" + ic("signal", 17) + p.level + "</span><span>" + ic("layers", 17) + p.blocks.length + " blocks</span>" : "<span>" + labelDate(day) + "</span>") + "</div>" + (p.blocks.length ? btn(completed ? "saved:" + day : blocker ? "checkin" : day > today || up ? "work" : "begin", ic(completed ? "note" : day > today ? "down" : "play", 16) + right, "primary") : history2 ? btn("finish", ic("note") + " Session log", "primary") : btn("nextday", "Next session " + ic("arrow"), "primary")) + "</div></section>" + (completed ? sessionLog(day) + workout(p, rec, completed) : workout(p, rec, completed) + sessionLog(day)) + '</div><aside class="col"><section class="card weekly"><div class="row"><h2>Weekly progress</h2>' + ic("chart", 19) + '</div><div class="ringWrap"><div class="ring" style="--done:' + n * 60 + 'deg"><div><strong>' + n + '<small> / 6</small></strong><span>sessions</span></div></div><div><div class="big">' + Math.round(n / 6 * 100) + "%</div><b>Complete</b><p>" + (n === 6 ? "All sessions logged" : 6 - n + " session" + (n === 5 ? "" : "s") + " remaining") + '</p></div></div><div class="row rule"><span>' + phaseNames(day)[w] + "</span>" + btn("road:" + day, "View plan " + ic("arrow", 15), "link") + "</div></section>" + checkCard(p, rec, completed) + '<section class="card cycle"><div class="row"><h2>Training cycle</h2>' + ic("pulse", 20) + "</div><p>" + (rec.ready === "tired" ? phaseTips(day)[4] : dayTip(day)) + "</p>" + cyclePlot(day) + '</section><section class="card"><div class="row"><h2>Body metrics</h2>' + btn("progress", "View all " + ic("arrow", 14), "link") + "</div>" + ["weight", "waist", "chest", "fat"].map((k) => {
       let v = values(k).at(-1);
       return '<div class="row rule"><span>' + metrics[k][0] + "</span><b>" + (v ? v[1] + " " + metrics[k][1] : "\u2014") + "</b></div>";
     }).join("") + "</section></aside></div>";
@@ -523,8 +523,11 @@
     $("#tick").textContent = stamp(sec > 0 ? sec : Math.max(0, (Date.now() - r.start) / 1e3));
   }
   function go(to, d) {
+    detailDate = to === "journal" && d ? d : "";
+    if (detailDate) history.replaceState(null, "", location.pathname + location.search + "#log/" + detailDate);
+    else if (location.hash.startsWith("#log/")) history.replaceState(null, "", location.pathname + location.search);
     if (to === "food") foodDate = d || today;
-    else if (d) day = d;
+    else if (d && !detailDate) day = d;
     if (location.hash === "#plan" && to !== "guide" || location.hash === "#food" && to !== "food" || location.hash === "#workout" && to !== "home") history.replaceState(null, "", location.pathname + location.search);
     page = to;
     render();
@@ -553,6 +556,9 @@
     if (a === "guide" && page !== "guide") focusWeek = Math.max(0, trainingWeek(page === "home" ? day : today));
     if (Object.hasOwn(pages, a)) return go(a, ["home", "dash", "food"].includes(a) ? today : null);
     switch (a) {
+      case "saved":
+        go("journal", v);
+        break;
       case "day":
         go("home", v);
         break;
@@ -742,6 +748,43 @@
     return '<circle cx="80" cy="80" r="' + r + '" stroke="' + col + '" stroke-width="' + width + '" stroke-dasharray="' + amt * c + " " + c + '" stroke-dashoffset="' + -offset * c + '" stroke-linecap="' + (width < 14 ? "round" : "butt") + '" fill="none" transform="rotate(-90 80 80)"/>';
   }
   var statistic = (label, value, color) => '<div><small><i style="background:' + color + '"></i>' + label + "</small><b>" + value + "</b></div>";
+  var detailDate = "";
+  function hasRecord(r) {
+    return !!r && (r.done || Object.keys(r.records || {}).length > 0);
+  }
+  function savedSource() {
+    const remote = window.cloud.conflictLogs?.();
+    return remote ? { logs: remote, preview: true } : { logs: db.logs, preview: false };
+  }
+  function linkedDate() {
+    const value = location.hash.match(/^#log\/(\d{4}-\d{2}-\d{2})$/)?.[1];
+    return value && Number.isFinite(+date(value)) && iso(date(value)) === value ? value : "";
+  }
+  function historyStats(r) {
+    const exercises = Object.values(r.records || {}), sets = exercises.reduce((n, x) => n + x.rows.length, 0);
+    const timed = exercises.some((x) => ["cardio", "speed"].includes(x.kind));
+    const parts = [r.time ? esc(r.time) + " min" : "", exercises.length + " exercise" + (exercises.length === 1 ? "" : "s"), sets + (timed ? " sets / intervals" : sets === 1 ? " set" : " sets")];
+    return { exercises, sets, text: parts.filter(Boolean).join(" \xB7 ") };
+  }
+  function lastWorkout() {
+    const { logs, preview } = savedSource();
+    const d = Object.keys(logs).filter((x) => Object.keys(logs[x]?.records || {}).length).sort().at(-1);
+    if (!d) return "";
+    const r = logs[d], { exercises, text } = historyStats(r);
+    return '<section class="card recentWorkout"><div class="row"><div><div class="eyebrow accent">' + (preview ? "Cloud copy" : r.done ? "Last completed workout" : "Latest workout") + " \xB7 " + fmt(d, { day: "numeric", month: "short", year: "numeric" }) + "</div><h2>" + actual(d).title + '</h2><div class="loggedStats">' + text + "</div></div>" + btn("saved:" + d, "View sets " + ic("arrow", 15), "primary") + '</div><div class="moveList">' + exercises.map((e) => "<span>" + esc(e.name) + " <b>\xD7 " + e.rows.length + "</b></span>").join("") + "</div></section>";
+  }
+  function savedWorkout(d) {
+    const { logs, preview } = savedSource(), r = logs[d];
+    const backlink = btn("journal", ic("left", 14) + "All workouts", "link");
+    if (!hasRecord(r)) return '<div class="detailToolbar">' + backlink + "</div>" + intro("No workout on " + fmt(d, { day: "numeric", month: "short", year: "numeric" }), "Check the sync status and open the logbook for other dates.") + lastWorkout();
+    const { exercises, text } = historyStats(r);
+    const details = [r.started, r.effort ? "Effort " + r.effort + "/10" : "", r.location, r.notes].filter(Boolean).map(esc).join(" \xB7 ");
+    return '<div class="detailToolbar">' + backlink + (!preview && d <= today ? btn("day:" + d, "Workout plan " + ic("arrow", 14), "link") : "") + '</div><section class="card savedHead"><div class="eyebrow accent">' + ic(r.done ? "tick" : "time", 16) + (r.done ? "Completed" : "In progress") + " \xB7 " + labelDate(d) + "</div><h1>" + actual(d).title + '</h1><div class="loggedStats">' + text + "</div>" + (details ? "<p>" + details + "</p>" : "") + (preview ? '<p class="warn">Showing your saved cloud workout. Your separate edits are still on this device. Tap the sync status to review them.</p>' : "") + "</section>" + (exercises.length ? '<div class="savedList">' + exerciseSummary(d, r, preview || d > today) + "</div>" : '<section class="card"><p>This session has a completion record only. No individual sets were logged.</p></section>') + (!preview && d <= today ? btn("add:" + d, ic("plus", 15) + "Add exercise", "soft sub") : "");
+  }
+  window.addEventListener("hashchange", () => {
+    const d = linkedDate();
+    if (d && !document.body.classList.contains("locked") && !$("#modal").open) go("journal", d);
+  });
   function dash() {
     const d = today, w = phase(d), ds = weekDays(d), p = actual(d), r = log(d), n = ds.filter(done).length;
     const moves = ds.filter((x, i) => i === 4 || i === 5).filter(done).length, str = n - moves;
@@ -754,12 +797,13 @@
     }
     const sum = dist.reduce((a, b) => a + b, 0) || 1, colors = ["var(--accent)", "var(--tone)", "var(--cool)"];
     const times = dist.map((v, i) => v ? circle(60, Math.max(0.01, v / sum - 0.017), colors[i], 19, dist.slice(0, i).reduce((a, b) => a + b, 0) / sum) : "").join("");
-    const ready = paused(d) ? "Check symptoms" : done(d) ? "Review session" : db.active?.day === today ? "Resume session" : !p.time ? "View rest day" : "Start session";
+    const savedDay = savedSource().logs[d], complete = savedDay?.done;
+    const ready = complete ? "View logged sets" : paused(d) ? "Check symptoms" : db.active?.day === today ? "Resume session" : !p.time ? "View rest day" : "Start session";
     const days = Array.from({ length: 7 }, (_, i) => add(today, i - 6));
     const records = Object.values(db.logs).reduce((a, l) => a + Object.values(l.records || {}).reduce((a2, s) => a2 + s.rows.length, 0), 0);
     const box = (label, sym, metric, unit) => "<span>" + ic(sym, 16) + "<small>" + label + "</small><strong>" + metric + " <em>" + unit + "</em></strong></span>";
     const latest = (k) => values(k).at(-1)?.[1] ?? "\u2014";
-    return (!db.profile?.name ? '<section class="card row onboarding"><span>Set up your training history</span>' + btn("import", "Import starting file", "primary") + "</section>" : "") + '<div class="tiles"><section class="hero banner"><div class="runner"></div><div class="heroText"><div class="greet">Welcome back, ' + esc(db.profile?.name || "athlete") + "</div><h1>" + p.title + '</h1><div class="info">' + (p.time ? p.time + " min &nbsp;\xB7&nbsp; " + p.level + " &nbsp;\xB7&nbsp; " + (p.variant ? "Variation " + p.variant : p.blocks.length + " blocks") : "Weekly rest") + "</div>" + btn(r.done || paused(d) || !p.time || db.active?.day === d ? "home" : "begin", ic("play", 14) + ready, "primary") + '<div class="vitals">' + box("Weight", "weight", latest("weight"), "kg") + box("Waist", "target", latest("waist"), "in") + box("Chest", "pulse", latest("chest"), "in") + '</div></div></section><section class="card dial"><div class="row"><h2>Weekly activity</h2>' + icon("home", "right", "Open weekly plan") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + triple + "</svg><strong>" + Math.round(n / 6 * 100) + '%</strong></div><div class="triplet">' + statistic("All", n + "/6", colors[0]) + statistic("Lifting", str + "/4", colors[1]) + statistic("Skills", moves + "/2", colors[2]) + '</div></section><section class="card dial"><div class="row"><h2>Session split</h2>' + icon("home", "right", "View session split") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + circle(60, 1, "#ffffff0e", 19) + times + "</svg><strong>" + (p.time ? p.time : "Off") + "<small>" + (p.time ? "min" : "") + '</small></strong></div><div class="triplet">' + (p.variant ? ["Lifting", "Core", "Mobility"] : ["Cardio", "Work", "Prep"]).map((name, i) => statistic(name, dist[i] + (p.variant ? "m" : " drills"), colors[i])).join("") + "</div></section></div>" + foodStrip() + '<div class="tiles second"><section class="card chartBox"><div class="row"><h2>' + ic("pulse") + " Recovery</h2>" + btn("well", "Check in " + ic("plus", 14), "link") + '</div><p>Sleep \xB7 last 7 days</p><div class="reading">' + (r.sleep != null ? r.sleep + " h" : "\u2014") + " <small>" + (r.sleep != null ? "last night" : "No sleep entry today") + '</small></div><div class="slp">' + days.map((x) => '<div><i style="height:' + Math.min((log(x).sleep || 0) * 8 + 2, 100) + "%;" + (log(x).sleep ? "" : "background:#44454a") + '"></i>' + fmt(x, { weekday: "short" }) + "</div>").join("") + "</div><p>Energy " + (r.energy ?? "\u2014") + "/5 &nbsp;\xB7&nbsp; Soreness " + (r.soreness ?? "\u2014") + '/10</p></section><section class="card chartBox"><div class="row"><h2>Training cycle</h2>' + btn("road:" + d, "Plan " + ic("arrow", 14), "link") + "</div><p>Week " + (trainingWeek(d) + 1) + " \xB7 " + phaseNames(d)[w] + "</p>" + cyclePlot(d) + '<p class="extra">' + track(d)[0] + " \xB7 " + track(d)[1] + '</p></section><section class="card chartBox upcoming"><div class="row"><h2>Upcoming workouts</h2>' + btn("home", "All " + ic("arrow", 14), "link") + "</div>" + [1, 2, 3].map((i) => {
+    return (!db.profile?.name ? '<section class="card row onboarding"><span>Set up your training history</span>' + btn("import", "Import starting file", "primary") + "</section>" : "") + '<div class="tiles"><section class="hero banner"><div class="runner"></div><div class="heroText"><div class="greet">' + (complete ? "Completed \xB7 " + fmt(d, { day: "numeric", month: "long" }) : "Welcome back, " + esc(db.profile?.name || "athlete")) + "</div><h1>" + p.title + '</h1><div class="info">' + (complete ? historyStats(savedDay).text : p.time ? p.time + " min &nbsp;\xB7&nbsp; " + p.level + " &nbsp;\xB7&nbsp; " + (p.variant ? "Variation " + p.variant : p.blocks.length + " blocks") : "Weekly rest") + "</div>" + btn(complete ? "saved:" + d : r.done || paused(d) || !p.time || db.active?.day === d ? "home" : "begin", ic(complete ? "book" : "play", 14) + ready, "primary") + '<div class="vitals">' + box("Weight", "weight", latest("weight"), "kg") + box("Waist", "target", latest("waist"), "in") + box("Chest", "pulse", latest("chest"), "in") + '</div></div></section><section class="card dial"><div class="row"><h2>Weekly activity</h2>' + icon("home", "right", "Open weekly plan") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + triple + "</svg><strong>" + Math.round(n / 6 * 100) + '%</strong></div><div class="triplet">' + statistic("All", n + "/6", colors[0]) + statistic("Lifting", str + "/4", colors[1]) + statistic("Skills", moves + "/2", colors[2]) + '</div></section><section class="card dial"><div class="row"><h2>Session split</h2>' + icon("home", "right", "View session split") + '</div><div class="disc"><svg viewBox="0 0 160 160">' + circle(60, 1, "#ffffff0e", 19) + times + "</svg><strong>" + (p.time ? p.time : "Off") + "<small>" + (p.time ? "min" : "") + '</small></strong></div><div class="triplet">' + (p.variant ? ["Lifting", "Core", "Mobility"] : ["Cardio", "Work", "Prep"]).map((name, i) => statistic(name, dist[i] + (p.variant ? "m" : " drills"), colors[i])).join("") + "</div></section></div>" + lastWorkout() + foodStrip() + '<div class="tiles second"><section class="card chartBox"><div class="row"><h2>' + ic("pulse") + " Recovery</h2>" + btn("well", "Check in " + ic("plus", 14), "link") + '</div><p>Sleep \xB7 last 7 days</p><div class="reading">' + (r.sleep != null ? r.sleep + " h" : "\u2014") + " <small>" + (r.sleep != null ? "last night" : "No sleep entry today") + '</small></div><div class="slp">' + days.map((x) => '<div><i style="height:' + Math.min((log(x).sleep || 0) * 8 + 2, 100) + "%;" + (log(x).sleep ? "" : "background:#44454a") + '"></i>' + fmt(x, { weekday: "short" }) + "</div>").join("") + "</div><p>Energy " + (r.energy ?? "\u2014") + "/5 &nbsp;\xB7&nbsp; Soreness " + (r.soreness ?? "\u2014") + '/10</p></section><section class="card chartBox"><div class="row"><h2>Training cycle</h2>' + btn("road:" + d, "Plan " + ic("arrow", 14), "link") + "</div><p>Week " + (trainingWeek(d) + 1) + " \xB7 " + phaseNames(d)[w] + "</p>" + cyclePlot(d) + '<p class="extra">' + track(d)[0] + " \xB7 " + track(d)[1] + '</p></section><section class="card chartBox upcoming"><div class="row"><h2>Upcoming workouts</h2>' + btn("home", "All " + ic("arrow", 14), "link") + "</div>" + [1, 2, 3].map((i) => {
       let x = add(d, i), a = actual(x);
       return btn("day:" + x, "<i>" + ic(a.time ? a.level === "Easy" ? "pulse" : "weight" : "shield") + "</i><div>" + a.title + "<small>" + (a.time ? a.time + " min \xB7 " : "") + a.level + "</small></div><small>" + fmt(x, { weekday: "short" }) + "</small>", "up");
     }).join("") + '</section></div><section class="card last"><div class="row"><h2>Training log</h2>' + btn("journal", "Open logbook " + ic("arrow", 15), "link") + "</div><p>" + logged + " sets or intervals today &nbsp;\xB7&nbsp; " + records + " across all sessions. " + (records ? "Select a date to add or edit entries." : "Select a date to start logging your workouts.") + '</p><div class="days">' + ds.map((x) => btn("day:" + x, '<span class="line">' + fmt(x, { weekday: "short", day: "numeric" }) + (done(x) ? ic("tick", 14) : "") + "</span><strong>" + actual(x).short + "</strong>", "day" + (x === d ? " chosen" : ""))).join("") + "</div></section>";
@@ -782,19 +826,20 @@
   var prevSet;
   var getSummary = (r) => Object.entries(r).filter(([k, v]) => v !== "" && v != null && v !== "Both" && v !== "Working" && v !== "\u2014" && keys.includes(k)).map(([k, v]) => ({ kg: v + " kg", reps: v + " reps", rir: v + " RIR", rest: v + " s rest", min: v + " min", km: v + " km", bpm: v + " bpm", rpm: v + " rpm", grade: v + "% incline", sec: v + " s", m: v + " m", cm: v + " cm", rpe: "RPE " + v, kcal: v + " kcal", tempo: "Tempo " + v, level: "Resistance " + v })[k] ?? v).join(" \xB7 ");
   var totals = (e) => e.rows.map(getSummary).join("  /  ");
-  function exerciseSummary(d) {
-    let list = Object.entries(log(d).records || {});
-    return list.map(([id, e]) => '<article class="history"><div class="row"><b>' + esc(e.name) + "</b>" + btn("editlog:" + d + ":" + id, ic("note", 15) + " Edit", "link") + "</div><p>" + esc(e.gear || kinds[e.kind][0]) + " \xB7 " + e.rows.length + " " + (e.rows.length === 1 ? "entry" : "entries") + "</p>" + e.rows.map((row, i) => '<p class="setLine"><b>' + (i + 1) + "</b> " + esc(getSummary(row)) + "</p>").join("") + (e.note ? "<p>" + esc(e.note) + "</p>" : "") + "</article>").join("");
+  function exerciseSummary(d, record = log(d), readOnly = false) {
+    let list = Object.entries(record.records || {});
+    return list.map(([id, e]) => '<article class="history"><div class="row"><b>' + esc(e.name) + "</b>" + (readOnly ? "" : btn("editlog:" + d + ":" + id, ic("note", 15) + " Edit", "link")) + "</div><p>" + esc(e.gear || kinds[e.kind][0]) + " \xB7 " + e.rows.length + " " + (e.rows.length === 1 ? "entry" : "entries") + "</p>" + e.rows.map((row, i) => '<p class="setLine"><b>' + (i + 1) + "</b> " + esc(getSummary(row)) + "</p>").join("") + (e.note ? "<p>" + esc(e.note) + "</p>" : "") + "</article>").join("");
   }
   function sessionLog(d) {
     if (d > today) return "";
     return '<section class="card logcard"><div class="row"><h2>Exercise log</h2>' + btn("add:" + d, ic("plus", 16) + "Add exercise", "soft") + "</div>" + (exerciseSummary(d) || "<p>Record the sets, intervals or stretches you performed. Add alternatives and extra exercises here.</p>") + (d < launch ? btn("finish", "Edit session details", "link sub") : "") + "</section>";
   }
   function journal() {
+    if (detailDate) return savedWorkout(detailDate);
     const logs = Object.keys(db.logs).sort().reverse().filter((d) => done(d) || Object.keys(log(d).records || {}).length || log(d).sleep || log(d).energy || log(d).soreness != null || log(d).pulse);
     return intro("Training logbook", "Add exercises to any date from " + labelDate(first) + ". Open the day to record session duration, effort, location and notes.") + '<div class="row tools"><input type="search" id="find" placeholder="Search by exercise, date or note" aria-label="Search logbook">' + btn("custom", ic("plus", 16) + "Log exercise", "primary") + btn("csv", ic("save", 16) + "CSV", "soft") + '</div><div class="review journal">' + logs.map((d) => {
       let r = log(d);
-      return '<section class="card"><div class="row">' + btn("day:" + d, fmt(d, { day: "numeric", month: "short", year: "numeric" }) + " \xB7 " + actual(d).title + ic("arrow", 15), "link") + btn("add:" + d, ic("plus", 14) + "Add", "soft") + "</div><p>" + [done(d) ? "Complete" : "Open", r.started, r.location, r.time ? r.time + " min" : "", r.effort ? "Effort " + r.effort + "/10" : "", r.ready ? checkOptions.find((x) => x[0] === r.ready)?.[1] : "", r.sleep != null ? r.sleep + " h sleep" : "", r.energy ? "Energy " + r.energy + "/5" : "", r.soreness != null ? "Soreness " + r.soreness + "/10" : "", r.pulse ? r.pulse + " bpm resting" : "", r.notes].filter(Boolean).map(esc).join(" \xB7 ") + "</p>" + exerciseSummary(d) + "</section>";
+      return '<section class="card"><div class="row">' + btn((hasRecord(r) ? "saved:" : "day:") + d, fmt(d, { day: "numeric", month: "short", year: "numeric" }) + " \xB7 " + actual(d).title + ic("arrow", 15), "link") + btn("add:" + d, ic("plus", 14) + "Add", "soft") + "</div><p>" + [done(d) ? "Complete" : "Open", r.started, r.location, r.time ? r.time + " min" : "", r.effort ? "Effort " + r.effort + "/10" : "", r.ready ? checkOptions.find((x) => x[0] === r.ready)?.[1] : "", r.sleep != null ? r.sleep + " h sleep" : "", r.energy ? "Energy " + r.energy + "/5" : "", r.soreness != null ? "Soreness " + r.soreness + "/10" : "", r.pulse ? r.pulse + " bpm resting" : "", r.notes].filter(Boolean).map(esc).join(" \xB7 ") + "</p>" + exerciseSummary(d) + "</section>";
     }).join("") + '</div><p id="noresults" hidden>No matching entries.</p>';
   }
   function beginRecord(d, id, exercise) {
@@ -860,7 +905,8 @@
     }
     store();
     close();
-    if (page !== "home" || day !== d) go("journal");
+    if (page === "journal" && detailDate === d) render();
+    else if (page !== "home" || day !== d) go("journal");
     else render();
     celebrate();
     toast("\u2713 Logged \xB7 " + rec.rows.length + (rec.rows.length === 1 ? " set" : " sets"));
@@ -917,7 +963,7 @@
         break;
       }
       case "custom":
-        beginRecord(page === "home" && day <= today ? day : today);
+        beginRecord(page === "journal" && detailDate && detailDate <= today ? detailDate : page === "home" && day <= today ? day : today);
         break;
       case "add":
         beginRecord(v);
@@ -1036,7 +1082,10 @@
   window.mountTraining = (state) => {
     db = state || init();
     startCalendar(db, today);
-    if (location.hash === "#food") page = "food";
+    if (linkedDate()) {
+      detailDate = linkedDate();
+      page = "journal";
+    } else if (location.hash === "#food") page = "food";
     else if (location.hash === "#workout") page = "home";
     else if (location.hash === "#plan") page = "guide";
     document.body.classList.remove("locked");

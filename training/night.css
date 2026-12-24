@@ -455,3 +455,28 @@ dialog .foodForm .itemLabel,dialog .foodForm button{grid-column:1/-1}
  .weekPanel h2{font-size:20px}
 }
 @media(max-width:365px){.phaseCell b{font-size:10.5px}.blockMap,.weekPanel{padding:11px}.mapHead{gap:6px}.trackName{gap:6px}.roadDay{gap:5px}.trackName b{font-size:12px}}
+
+/* Actual workout history */
+.recentWorkout,.savedHead{margin-bottom:16px;background:linear-gradient(118deg,var(--tint),#141419 68%)}
+.recentWorkout{padding:20px 23px}
+.recentWorkout>.row,.savedList .row{flex-wrap:wrap;gap:11px}
+.recentWorkout h2,.savedHead h1{margin:6px 0 7px}
+.recentWorkout .primary{min-height:40px;font-size:13px;padding:10px 16px}
+.loggedStats{font-size:15px;font-weight:550;line-height:1.55;color:var(--ink);font-variant-numeric:tabular-nums}
+.moveList{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.moveList span{background:#08080b63;border-radius:8px;padding:8px 11px;color:#e5e5eb;font-size:13px;overflow-wrap:anywhere}
+.moveList b{color:var(--accent);font-size:12px;margin-left:4px;white-space:nowrap}
+.detailToolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.detailToolbar button{min-height:30px}
+.savedHead h1{font-size:clamp(25px,3vw,40px);line-height:1.14}
+.savedHead p,.savedList p,.savedList b,.logcard .history{overflow-wrap:anywhere}
+.savedHead>.eyebrow{letter-spacing:1px}
+.savedList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.savedList>.history{padding:20px;margin:0;border:1px solid var(--line);background:#17171d;border-radius:16px;min-width:0}
+.savedList>.history>.row>b{font-size:17px;letter-spacing:-.3px}
+.savedList>.history>.row .link{min-height:30px}
+.savedList>.history>p{font-size:13px;margin-top:6px}
+.savedList>.history>.setLine{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums;font-size:14px;line-height:1.55}
+.savedList .setLine b{display:inline-block;text-align:center;min-width:21px}
+@media(max-width:760px){.savedList{grid-template-columns:1fr;gap:12px}.savedList>.history,.savedHead,.recentWorkout{padding:16px}.detailToolbar{margin-bottom:10px}.detailToolbar .link{font-size:12px}.recentWorkout .primary{padding:8px 12px}.loggedStats{font-size:14px}.moveList{margin-top:10px;gap:5px}.moveList span{font-size:12px;padding:7px 9px}}
+@media(max-width:390px){.loggedStats{font-size:13px}.savedHead>.eyebrow{font-size:10px;letter-spacing:.6px}.savedList>.history>.row>b{font-size:16px}}
