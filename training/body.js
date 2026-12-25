@@ -84,5 +84,50 @@
   }
   $('#modal').close();api.save();api.render();
  });
- window.bodyTracker={connect:x=>{api=x},view,summary};
+ const gymCore=[
+  ['Diaphragmatic breathing','6 slow breaths'],
+  ['Hollow tuck hold','15 s'],
+  ['Half-kneeling Pallof press','8 / side'],
+  ['Supine heel slides','6 / side'],
+  ['Side plank from knees','20 s / side'],
+  ['Bird dog with 2 s pause','6 / side','Supine heel taps','8 / side'],
+  ['Reverse crunch','8 slow reps']
+ ];
+ const matCore=[
+  ['Pilates rib breathing','6 breaths'],
+  ['Single-leg stretch','6 / side'],
+  ['Kneeling side bend','5 / side'],
+  ['Pelvic tilts','8 slow reps'],
+  ['Supine rib breathing','6 breaths'],
+  ['Pilates heel slides','6 / side','Bent-knee openings','6 / side'],
+  ['Half roll-back','6 slow reps']
+ ];
+ function core(d,mat,light,stage){
+  if(!valid(d)||d<'2026-12-25'||d<data().programStart)return '';
+  const rec=data().logs?.[d]||{};
+  if(['pain','breath'].includes(rec.ready))return '';
+  const dow=new Date(d+'T12:00Z').getUTCDay(),rest=!dow||mat&&dow===4;
+  const easy=rest||light||rec.ready==='tired';
+  const moves=(mat?matCore:gymCore)[dow];
+  const done=data().dailyCore?.[d]||{};
+  const rows=[];
+  for(let i=0;i<moves.length;i+=2){
+   const checked=!!done[i];
+   const dose=easy&&!rest?moves[i+1].replace(/^\d+/,n=>Math.ceil(n/2)):moves[i+1];
+   rows.push('<button type="button" class="row soft" style="width:100%;margin-top:10px;white-space:normal;height:auto;min-height:46px;text-align:left;justify-content:space-between" data-core="'+i+'" aria-pressed="'+checked+'" '+(d>today()?'disabled':'')+'><span>'+(checked?'✓ ':'○ ')+moves[i]+'</span><small style="flex-shrink:0">'+dose+'</small></button>');
+  }
+  const n=rows.filter((_,i)=>done[i*2]).length;
+  return '<section class="card dailyCore" data-date="'+d+'" data-mode="'+[+mat,+light,stage].join(',')+'"><div class="row"><h2>Daily core</h2><span class="count" aria-live="polite">'+n+' / '+rows.length+'</span></div><small>'+date(d)+' · '+(rest?'Optional recovery':easy?'Easy round':stage===2?'2 rounds if comfortable':'1 round')+'</small>'+rows.join('')+'</section>';
+ }
+ document.addEventListener('click',event=>{
+  const b=event.target.closest('button[data-core]');
+  if(!b||b.disabled)return;
+  const card=b.closest('.dailyCore'),d=card.dataset.date;
+  if(!valid(d)||d>today())return;
+  const log=((data().dailyCore??={})[d]??={});
+  log[b.dataset.core]=!log[b.dataset.core];
+  api.save();
+  card.outerHTML=core(d,...card.dataset.mode.split(',').map(Number));
+ });
+ window.bodyTracker={core,connect:x=>{api=x},view,summary};
 })();
