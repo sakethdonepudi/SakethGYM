@@ -171,8 +171,8 @@
   var statistic = (label, value, color) => '<div><small><i style="background:' + color + '"></i>' + label + "</small><b>" + value + "</b></div>";
   var palette = ["#b5f743", "#ff7364", "#ffad47", "#50e4f7", "#bf95ff", "#fa81d7"];
   var swatches = () => '<p>Accent colour</p><div class="swatches">' + palette.map((c, i) => btn("accent:" + i, (db.color ?? 5) === i ? ic("tick") : "", "color", 'aria-label="' + ["Lime", "Coral", "Amber", "Cyan", "Purple", "Pink"][i] + '" style="background:' + c + '"')).join("") + "</div>";
-  var nav = { practice: "Dashboard", calendar: "Calendar", history: "Logbook", guide: "Plan guide" };
-  var symbols = { practice: "target", calendar: "cal", history: "note", guide: "book" };
+  var nav = { practice: "Dashboard", calendar: "Calendar", history: "Logbook", body: "Progress", guide: "Plan guide" };
+  var symbols = { practice: "target", calendar: "cal", history: "note", body: "chart", guide: "book" };
   var blockDate = (d) => plus(start, Math.max(0, Math.floor(span(d, start) / 7)) * 7);
   function daysOf(d) {
     return Array.from({ length: 7 }, (_, i) => plus(blockDate(d), i));
@@ -211,9 +211,9 @@
   }
   function practicePage() {
     const p = plan(day), r = entry(day);
-    if (!p.key) return mast(p, r) + week(day);
+    if (!p.key) return mast(p, r) + window.bodyTracker.summary() + week(day);
     const editable = canChange(), used = hasWork(r);
-    return mast(p, r) + week(day) + '<section class="mLayout" id="sequence"><div class="mList"><div class="row planHead"><h2>Exercises</h2><span class="count" id="mCount" aria-live="polite">' + progress(day) + "</span>" + (editable && p.stage !== 3 && p.key !== "easy" && !used ? btn("gentle", r.gentle ? "Full session" : "Gentle option", "link rangeAction") : "") + "</div>" + (!editable ? '<div class="mEarly">Preview \xB7 ' + format(day) + btn("early", "Log early", "soft") + "</div>" : day > today ? '<div class="mEarly">Logging for ' + format(day) + "</div>" : "") + p.groups.map((g, i) => card(g, i, r)).join("") + (editable ? btn("finish", r.done ? "Edit log" : "Log practice", "primary wide") : "") + (r.done ? note(e(r.notes)) : "") + '</div><aside class="mAside"><article class="card"><div class="eyebrow">Practice focus</div><h2>' + p.phase + "</h2>" + note(p.intent) + note(p.tip) + btn("nav:guide", "View plan " + ic("arrow", 15), "link") + '</article><div class="mHelp">Stop for pain or if you feel unwell.</div></aside></section>';
+    return mast(p, r) + window.bodyTracker.summary() + week(day) + '<section class="mLayout" id="sequence"><div class="mList"><div class="row planHead"><h2>Exercises</h2><span class="count" id="mCount" aria-live="polite">' + progress(day) + "</span>" + (editable && p.stage !== 3 && p.key !== "easy" && !used ? btn("gentle", r.gentle ? "Full session" : "Gentle option", "link rangeAction") : "") + "</div>" + (!editable ? '<div class="mEarly">Preview \xB7 ' + format(day) + btn("early", "Log early", "soft") + "</div>" : day > today ? '<div class="mEarly">Logging for ' + format(day) + "</div>" : "") + p.groups.map((g, i) => card(g, i, r)).join("") + (editable ? btn("finish", r.done ? "Edit log" : "Log practice", "primary wide") : "") + (r.done ? note(e(r.notes)) : "") + '</div><aside class="mAside"><article class="card"><div class="eyebrow">Practice focus</div><h2>' + p.phase + "</h2>" + note(p.intent) + note(p.tip) + btn("nav:guide", "View plan " + ic("arrow", 15), "link") + '</article><div class="mHelp">Stop for pain or if you feel unwell.</div></aside></section>';
   }
   function calendar() {
     let anchor = blockDate(day);
@@ -242,6 +242,7 @@
     return "<h1>Your practice guide</h1>" + note("Use a mat, a stable chair and a wall. Stay within a comfortable range and leave time between sides. The time blocks include rest. A completed round matters more than filling every minute.") + '<div class="mGrid">' + focus.map(([title, t]) => '<article class="card"><h2>' + title + "</h2>" + note(t) + "</article>").join("") + '</div><h2 class="mSpace">Four-week rhythm</h2>' + stages.map(([title, s], i) => '<div class="mGuide"><b>0' + (i + 1) + " \xB7 " + title + "</b>" + note(s) + "</div>").join("") + note("Repeat the cycle when ready. Compare controlled push-ups at the same support height, steady bridges, and comfortable balance on each side. Choose the gentle option before logging if you need more recovery.");
   }
   function render() {
+    window.bodyTracker.connect({ state: () => db, today: () => dayNow(), page: () => navigate("body"), save, render });
     const r = plan(day);
     document.documentElement.style.setProperty("--accent", palette[db.color] || palette[5]);
     $("#nav").innerHTML = Object.entries(nav).map(([k, t]) => btn("nav:" + k, ic(symbols[k], 17) + t, page === k ? "on" : "", 'aria-current="' + (page === k ? "page" : "false") + '"')).join("");
@@ -250,7 +251,7 @@
     $("#sideInfo").innerHTML = "<div><span>" + ic("pulse", 17) + " This week</span><strong>" + dates.filter((x) => entry(x).done).length + ' <small>/ 5 sessions</small></strong><div class="minidays">' + dates.map((d) => btn("date:" + d, format(d, { weekday: "narrow" }), entry(d).done ? "ok" : "", 'aria-label="' + format(d) + '"')).join("") + "</div></div><span>MAT STUDIO</span>";
     $("#settings").innerHTML = ic("menu");
     $(".avatar").textContent = "KT";
-    app.innerHTML = { practice: practicePage, calendar, history, guide }[page]() + "<footer><span>Kinetic / Mat studio</span>" + btn("settings", "My data", "link") + "</footer>";
+    app.innerHTML = { practice: practicePage, calendar, history, body: () => window.bodyTracker.view(), guide }[page]() + "<footer><span>Kinetic / Mat studio</span>" + btn("settings", "My data", "link") + "</footer>";
     window.cloud.paint();
   }
   function navigate(next, d = day) {
