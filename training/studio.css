@@ -38,3 +38,29 @@
  .mGrid{grid-template-columns:1fr}.mTile{font-size:14px;padding:14px 11px}.mTile span{font-size:12px}.mTile span:first-child{max-width:74px}
  .mBlock .mMove{gap:10px}.mMove summary{font-size:14px;gap:6px}.mMove summary span{font-size:12px;max-width:44%}
 }
+.mBlock .mMove{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 11px;align-items:start}
+.mMove details{grid-column:2}.mMove summary{padding:7px 0;min-height:40px}.mMove summary span{max-width:40%}
+.mMove:not(:has(.mCheck)) details{grid-column:1/-1}
+.mCheck{width:38px;height:40px;border:0;background:transparent;position:relative;isolation:isolate}
+.mCheck:before{content:'';position:absolute;inset:6px 5px;border-radius:8px;border:1px solid #858598;z-index:-1}
+.checked .mCheck{background:transparent}.checked .mCheck:before{border-color:var(--accent);background:var(--accent)}
+.mLog{min-height:40px;padding:0 11px;background:#ffffff09;border-radius:9px;font-size:13px;color:var(--accent)}
+.moveDetail{grid-column:2/-1;color:var(--sub);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mEarly,.mLogHead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--sub);font-size:14px}
+.mLogHead{margin:14px 0 7px}.mLogHead button{min-height:36px}
+.mChoice{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:42px;line-height:1.3;margin:0}
+.mat .mChoice input{width:21px;height:21px;flex-shrink:0;margin:0;accent-color:var(--accent)}
+.mChecklist{max-height:min(32dvh,270px);overflow:auto;padding:3px 7px;margin-bottom:14px;border-block:1px solid var(--line)}
+.mHistoryRow{display:grid;width:100%;grid-template-columns:20px minmax(0,1fr) auto;text-align:left;min-height:44px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.mHistoryRow small{display:block;font-weight:400;margin-top:4px;line-height:1.45;color:var(--sub);white-space:pre-wrap}
+.moveMark,.mHistoryRow svg{color:var(--accent)}
+.mat .dot.partial{background:var(--accent);box-shadow:0 0 0 3px var(--tint)}
+.mat #movementLog .fields{grid-template-columns:1fr 1.5fr;margin:14px 0}
+@media(max-width:540px){
+ .mBlock .mMove{grid-template-columns:36px minmax(0,1fr) auto;gap:4px 6px}
+ .mMove summary{display:grid;grid-template-columns:1fr auto;gap:3px 5px}
+ .mMove summary span{text-align:left;grid-row:2;margin:0;max-width:none}
+ .mMove summary:after{grid-column:2;grid-row:1/3}
+ .mLog{font-size:12px;padding:0 8px;gap:5px}
+ .mCheck,.mLog{margin-top:4px}
+}

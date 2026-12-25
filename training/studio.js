@@ -104,7 +104,31 @@
   var valid = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && plus(d, 0) === d;
   var entry = (d) => db.logs[d] || {};
   var plan = (d) => practice(start, d, !!entry(d).gentle);
-  var canChange = () => day <= today && day >= start && !!plan(day).key;
+  var early = "";
+  var list = (d) => plan(d).groups.flatMap((g, i) => g[3].map((m, j) => ({ ...m, id: i + "-" + j })));
+  var countOf = (r) => Object.values(r.items || {}).filter(Boolean).length;
+  var hasWork = (r) => !!(r.done || countOf(r) || Object.keys(r.movements || {}).length);
+  var canChange = () => day >= start && !!plan(day).key && (day <= today || day === early || hasWork(entry(day)));
+  var progress = (d) => countOf(entry(d)) + " / " + list(d).length;
+  var labelOf = (x) => [x?.rounds ? x.rounds + " round" + (x.rounds === 1 ? "" : "s") : "", x?.actual, x?.note].filter(Boolean).map(e).join(" \xB7 ");
+  function mark(r, id, yes) {
+    const items = r.items ??= {};
+    if (yes) items[id] = true;
+    else delete items[id];
+  }
+  function resumeAt(id) {
+    const before = document.getElementById(id)?.getBoundingClientRect().top;
+    const open = Array.from(app.querySelectorAll(".mBlock details"), (d) => d.open);
+    render();
+    app.querySelectorAll(".mBlock details").forEach((d, i) => d.open = !!open[i]);
+    app.querySelectorAll(".tiles,.mMove.checked").forEach((node) => {
+      if (node.id !== id) node.getAnimations?.({ subtree: true }).forEach((anim) => {
+        if (anim.effect?.getTiming().iterations === 1) anim.finish();
+      });
+    });
+    const after = document.getElementById(id);
+    if (after && before != null) scrollBy(0, after.getBoundingClientRect().top - before);
+  }
   var save = () => window.cloud.save(db);
   var dialog = (heading, body) => {
     modal.innerHTML = '<div class="row"><h2>' + heading + "</h2>" + btn("close", "\xD7", "mClose", 'aria-label="Close"') + "</div>" + body;
@@ -157,7 +181,7 @@
     const dates = daysOf(d), from = dates[0], to = dates[6], w = plan(from);
     return '<div class="heading row workoutHead"><div><div class="eyebrow accent"><span class="dash"></span>Week ' + (w.week + 1) + " &nbsp; / &nbsp; " + w.phase + '</div></div><div class="datebar">' + btn("today", "Today", "soft") + '<div class="picker">' + btn("week:-1", ic("left", 16), "icon", 'aria-label="Previous week" ' + (from === start ? "disabled" : "")) + "<b>" + format(from, { month: "short", day: "numeric" }) + " \u2013 " + format(to, { month: "short", day: "numeric", year: "numeric" }) + "</b>" + btn("week:1", ic("right", 16), "icon", 'aria-label="Next week"') + '</div></div></div><section class="days">' + dates.map((x) => {
       const p = plan(x), r = entry(x);
-      return btn("date:" + x, '<span class="line"><span>' + format(x, { weekday: "short" }) + " <b>" + Number(x.slice(-2)) + "</b></span>" + (r.done ? '<i class="check">' + ic("tick", 13) + "</i>" : x === today ? '<i class="dot"></i>' : "") + "</span><strong>" + p.short + "</strong>", "day" + (x === day ? " chosen" : ""), 'aria-pressed="' + (day === x) + '" aria-label="' + format(x) + " " + p.title + (r.done ? " completed" : "") + '"');
+      return btn("date:" + x, '<span class="line"><span>' + format(x, { weekday: "short" }) + " <b>" + Number(x.slice(-2)) + "</b></span>" + (r.done ? '<i class="check">' + ic("tick", 13) + "</i>" : hasWork(r) ? '<i class="dot partial"></i>' : x === today ? '<i class="dot"></i>' : "") + "</span><strong>" + p.short + "</strong>", "day" + (x === day ? " chosen" : ""), 'aria-pressed="' + (day === x) + '" aria-label="' + format(x) + " " + p.title + (r.done ? " completed" : hasWork(r) ? " in progress" : "") + '"');
     }).join("") + "</section>";
   }
   function mast(p, r) {
@@ -174,35 +198,38 @@
       offset += mins / p.minutes;
       return arc;
     }).join("");
-    const count = Object.keys(r.items || {}).length, total = p.groups.flatMap((g) => g[3]).length;
+    const count = countOf(r), total = p.groups.flatMap((g) => g[3]).length;
     const metric = (label, icon, value) => "<span>" + ic(icon, 16) + "<small>" + label + "</small><strong>" + value + "</strong></span>";
-    return '<div class="tiles"><section class="hero banner mHero"><div class="runner"></div><div class="heroText"><div class="greet">' + (r.done ? "Completed" : day === today ? "Today" : "Practice") + " \xB7 " + format(day) + "</div><h1>" + p.title + '</h1><div class="info">' + (p.key ? r.done ? e(r.minutes) + " min logged" : p.minutes + " min &nbsp;\xB7&nbsp; " + (p.light ? "Gentle" : "Pilates + yoga") : "Rest & recovery") + '</div><div class="todayActions">' + (p.key ? btn("start", ic(r.done ? "book" : "play", 14) + (r.done ? "Review practice" : day > today ? "Preview practice" : count ? "Resume practice" : "Start practice"), "primary") : btn("next", "Next practice " + ic("arrow", 15), "primary")) + '</div><div class="vitals">' + metric("Week", "cal", p.week + 1) + metric("Moves", "layers", '<b id="mMoves">' + count + " / " + total + "</b>") + metric("Meditation", "time", (Number(r.meditation) || 0) + "<em> min</em>") + "</div></div></section>" + dial("Weekly activity", "nav:history", weekly, n * 20 + "%", ["All", "Main", "Medit."], [n + "/5", main + "/4", quiet + "/5"]) + dial("Session split", p.key ? "start" : "nav:calendar", arcs, p.key ? p.minutes + "<small>min</small>" : "Off", ["Pilates", "Yoga", "Other"], times.map((v) => v + "m")) + "</div>";
+    return '<div class="tiles"><section class="hero banner mHero"><div class="runner"></div><div class="heroText"><div class="greet">' + (r.done ? "Completed" : hasWork(r) ? "In progress" : day === today ? "Today" : day > today ? "Upcoming" : "Practice") + " \xB7 " + format(day) + "</div><h1>" + p.title + '</h1><div class="info">' + (p.key ? r.done ? e(r.minutes) + " min logged" : p.minutes + " min &nbsp;\xB7&nbsp; " + (p.light ? "Gentle" : "Pilates + yoga") : "Rest & recovery") + '</div><div class="todayActions">' + (p.key ? btn("start", ic(r.done ? "book" : "play", 14) + (r.done ? "Review practice" : !canChange() ? "Preview practice" : hasWork(r) ? "Resume practice" : "Start practice"), "primary") : btn("next", "Next practice " + ic("arrow", 15), "primary")) + '</div><div class="vitals">' + metric("Week", "cal", p.week + 1) + metric("Moves", "layers", '<b id="mMoves">' + count + " / " + total + "</b>") + metric("Meditation", "time", (Number(r.meditation) || 0) + "<em> min</em>") + "</div></div></section>" + dial("Weekly activity", "nav:history", weekly, n * 20 + "%", ["All", "Main", "Medit."], [n + "/5", main + "/4", quiet + "/5"]) + dial("Session split", p.key ? "start" : "nav:calendar", arcs, p.key ? p.minutes + "<small>min</small>" : "Off", ["Pilates", "Yoga", "Other"], times.map((v) => v + "m")) + "</div>";
   }
   function card(g, i, r) {
     const [title, mins, desc, items] = g, logged = r.items || {}, can = canChange();
     return '<article class="card mBlock" id="seq' + i + '"><div class="row"><h2><span>0' + (i + 1) + "</span>" + title + "</h2><small>" + mins + ' min</small></div><details class="mHint"><summary>' + (i === 1 || i === 2 ? plan(day).light ? "1 round" : "2 rounds" : "Guidance") + "</summary>" + note(desc) + "</details>" + items.map((m, j) => {
-      const id = i + "-" + j, marked = !!logged[id], text = marked ? "\u2713" : "";
-      return '<div class="mMove' + (marked ? " checked" : "") + '">' + (can ? btn("check:" + id, text, "mCheck", 'aria-label="Mark ' + e(m.title) + '" aria-pressed="' + marked + '"') : "") + "<details><summary><b>" + e(m.title) + "</b><span>" + m.dose + "</span></summary>" + note(e(m.cue)) + "</details></div>";
+      const id = i + "-" + j, marked = !!logged[id], record = r.movements?.[id], details = labelOf(record);
+      return '<div id="move-' + id + '" class="mMove' + (marked ? " checked" : "") + '">' + (can ? btn("check:" + id, marked ? ic("tick", 16) : "", "mCheck", 'aria-label="Mark ' + e(m.title) + ' complete" aria-pressed="' + marked + '"') : "") + "<details><summary><b>" + e(m.title) + "</b><span>" + e(m.dose) + "</span></summary>" + note(e(m.cue)) + "</details>" + (can ? btn("move:" + id, ic("note", 15) + "<span>" + (record ? "Edit" : "Log") + "</span>", "mLog", 'aria-label="Log ' + e(m.title) + '"') : "") + (details ? '<div class="moveDetail">' + details + "</div>" : "") + "</div>";
     }).join("") + (i === 3 ? can ? btn("meditate", "Start 5-minute timer", "soft mWide") : "" : "") + "</article>";
   }
   function practicePage() {
     const p = plan(day), r = entry(day);
     if (!p.key) return mast(p, r) + week(day);
-    const editable = canChange(), used = !!Object.keys(r.items || {}).length || !!r.done;
-    return mast(p, r) + week(day) + '<section class="mLayout" id="sequence"><div class="mList"><div class="row planHead"><h2>Exercises</h2><span class="count" id="mCount">' + Object.keys(r.items || {}).length + " / " + p.groups.flatMap((g) => g[3]).length + "</span>" + (editable && p.stage !== 3 && p.key !== "easy" && !used ? btn("gentle", r.gentle ? "Full session" : "Gentle option", "link rangeAction") : "") + "</div>" + p.groups.map((g, i) => card(g, i, r)).join("") + (editable ? btn("finish", r.done ? "Edit log" : "Log practice", "primary wide") : "<p>Preview only. Logging opens on " + format(day) + ".</p>") + (r.done ? note(e(r.notes)) : "") + '</div><aside class="mAside"><article class="card"><div class="eyebrow">Practice focus</div><h2>' + p.phase + "</h2>" + note(p.intent) + note(p.tip) + btn("nav:guide", "View plan " + ic("arrow", 15), "link") + '</article><div class="mHelp">Stop for pain or if you feel unwell.</div></aside></section>';
+    const editable = canChange(), used = hasWork(r);
+    return mast(p, r) + week(day) + '<section class="mLayout" id="sequence"><div class="mList"><div class="row planHead"><h2>Exercises</h2><span class="count" id="mCount" aria-live="polite">' + progress(day) + "</span>" + (editable && p.stage !== 3 && p.key !== "easy" && !used ? btn("gentle", r.gentle ? "Full session" : "Gentle option", "link rangeAction") : "") + "</div>" + (!editable ? '<div class="mEarly">Preview \xB7 ' + format(day) + btn("early", "Log early", "soft") + "</div>" : day > today ? '<div class="mEarly">Logging for ' + format(day) + "</div>" : "") + p.groups.map((g, i) => card(g, i, r)).join("") + (editable ? btn("finish", r.done ? "Edit log" : "Log practice", "primary wide") : "") + (r.done ? note(e(r.notes)) : "") + '</div><aside class="mAside"><article class="card"><div class="eyebrow">Practice focus</div><h2>' + p.phase + "</h2>" + note(p.intent) + note(p.tip) + btn("nav:guide", "View plan " + ic("arrow", 15), "link") + '</article><div class="mHelp">Stop for pain or if you feel unwell.</div></aside></section>';
   }
   function calendar() {
     let anchor = blockDate(day);
     return "<h1>Practice calendar</h1>" + note("Four sessions \xB7 One gentle day \xB7 Two days off") + week(day) + '<div class="mSchedule">' + Array.from({ length: 7 }, (_, i) => {
       const d = plus(anchor, i), p = plan(d);
-      return btn("date:" + d, "<span>" + format(d) + "</span><b>" + p.title + "</b><span>" + (entry(d).done ? "\u2713 Done" : p.minutes ? p.minutes + " min" : "Off") + "</span>", "mTile");
+      return btn("date:" + d, "<span>" + format(d) + "</span><b>" + p.title + "</b><span>" + (entry(d).done ? "\u2713 Done" : hasWork(entry(d)) ? progress(d) + " done" : p.minutes ? p.minutes + " min" : "Off") + "</span>", "mTile");
     }).join("") + "</div>";
   }
   function history() {
-    const days = Object.keys(db.logs).filter(valid).sort().reverse().filter((d) => entry(d).done || Object.keys(entry(d).items || {}).length);
+    const days = Object.keys(db.logs).filter(valid).sort().reverse().filter((d) => hasWork(entry(d)));
     return "<h1>Practice journal</h1>" + note(days.filter((d) => entry(d).done).length + " completed \xB7 " + days.reduce((n, d) => n + (Number(entry(d).minutes) || 0), 0) + " minutes recorded") + (days.length ? '<div class="mSchedule">' + days.map((d) => {
       const r = entry(d);
-      return '<article class="card"><div class="row">' + btn("date:" + d, e(r.title || plan(d).title) + " \xB7 " + format(d), "link") + "<small>" + (r.done ? e(r.minutes) + " min" : "In progress") + "</small></div>" + note(Object.keys(r.items || {}).length + " movements checked" + (r.effort ? " \xB7 Effort " + e(r.effort) + "/10" : "") + (r.meditation != null ? " \xB7 Meditation " + Number(r.meditation) + " min" : "")) + (r.notes ? note(e(r.notes)) : "") + "</article>";
+      return '<article class="card"><div class="row">' + btn("date:" + d, e(r.title || plan(d).title) + " \xB7 " + format(d), "link") + "<small>" + (r.done ? e(r.minutes) + " min" : "In progress") + "</small></div>" + note(progress(d) + " movements checked" + (r.effort ? " \xB7 Effort " + e(r.effort) + "/10" : "") + (r.meditation != null ? " \xB7 Meditation " + Number(r.meditation) + " min" : "")) + list(d).filter((m) => r.items?.[m.id] || r.movements?.[m.id]).map((m) => {
+        const record = r.movements?.[m.id], info = labelOf(record);
+        return btn("review:" + d + ":" + m.id, '<span class="moveMark">' + (r.items?.[m.id] ? "\u2713" : "\u25CB") + "</span><span>" + e(record?.title || m.title) + (info ? "<small>" + info + "</small>" : "") + "</span>" + ic("right", 14), "mHistoryRow");
+      }).join("") + (r.notes ? note(e(r.notes)) : "") + "</article>";
     }).join("") + "</div>" : note("Your first checked movement will appear here.")) + btn("export", "Download my backup", "soft");
   }
   function guide() {
@@ -218,7 +245,7 @@
     const r = plan(day);
     document.documentElement.style.setProperty("--accent", palette[db.color] || palette[5]);
     $("#nav").innerHTML = Object.entries(nav).map(([k, t]) => btn("nav:" + k, ic(symbols[k], 17) + t, page === k ? "on" : "", 'aria-current="' + (page === k ? "page" : "false") + '"')).join("");
-    $("#bar").innerHTML = '<div class="wrap row"><b>' + nav[page] + "</b>" + btn("sync", "Syncing\u2026", "", 'id="sync" aria-live="polite"') + '<div class="datebar"><span>' + ic("cal", 16) + format(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</span>" + (page === "practice" && canChange() ? btn("finish", ic("plus", 17) + "Log practice", "primary") : btn("today", "Today", "primary")) + btn("settings", ic("menu"), "icon", 'aria-label="Appearance and backup"') + "</div></div>";
+    $("#bar").innerHTML = '<div class="wrap row"><b>' + nav[page] + "</b>" + btn("sync", "Syncing\u2026", "", 'id="sync" aria-live="polite"') + '<div class="datebar"><span>' + ic("cal", 16) + format(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</span>" + (page === "practice" && canChange() ? btn("finish", ic("note", 17) + (entry(day).done ? "Edit log" : "Log practice"), "primary") : page === "practice" && r.key ? btn("early", "Log early", "primary") : btn("today", "Today", "primary")) + btn("settings", ic("menu"), "icon", 'aria-label="Appearance and backup"') + "</div></div>";
     const dates = daysOf(day);
     $("#sideInfo").innerHTML = "<div><span>" + ic("pulse", 17) + " This week</span><strong>" + dates.filter((x) => entry(x).done).length + ' <small>/ 5 sessions</small></strong><div class="minidays">' + dates.map((d) => btn("date:" + d, format(d, { weekday: "narrow" }), entry(d).done ? "ok" : "", 'aria-label="' + format(d) + '"')).join("") + "</div></div><span>MAT STUDIO</span>";
     $("#settings").innerHTML = ic("menu");
@@ -241,10 +268,16 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
+  function movementLog(id) {
+    const m = list(day).find((x) => x.id === id);
+    if (!m) return;
+    const r = entry(day), v = r.movements?.[id], checked = r.items?.[id];
+    dialog(e(m.title), note(format(day) + " \xB7 " + e(m.dose)) + '<form id="movementLog" data-id="' + id + '"><div class="fields"><label>Rounds<input type="number" inputmode="numeric" name="rounds" min="1" max="99" value="' + e(v?.rounds ?? "") + '"></label><label>Reps or time<input name="actual" maxlength="60" placeholder="' + e(m.dose) + '" value="' + e(v?.actual ?? "") + '"></label></div><label>Notes<textarea name="note" maxlength="500" placeholder="How did it feel?">' + e(v?.note || "") + '</textarea></label><label class="mChoice"><input type="checkbox" name="complete" ' + (checked || !v ? "checked" : "") + '>Completed</label><button class="primary mWide">Save movement</button></form>');
+  }
   function logPractice() {
     const r = entry(day), p = plan(day);
     const time = (key, title, max, value = "", min = 0) => "<label>" + title + '<input type="number" name="' + key + '" min="' + min + '" max="' + max + '" value="' + e(value) + '" ' + (key === "minutes" ? "required" : "") + "></label>";
-    dialog("Log practice", note(format(day) + " \xB7 " + p.title) + '<form id="matLog"><div class="fields">' + time("minutes", "Total minutes", 300, r.minutes ?? "", 1) + time("meditation", "Meditation minutes", 60, r.meditation ?? "") + time("effort", "Effort / 10", 10, r.effort ?? "", 1) + '</div><label>Practice notes<textarea maxlength="900" name="notes" placeholder="Reps, holds, support used or how you felt">' + e(r.notes) + '</textarea></label><button class="primary mWide">Save practice</button></form>');
+    dialog("Log practice", note(format(day) + " \xB7 " + p.title) + '<form id="matLog"><div class="mLogHead"><b>Completed movements</b>' + btn("all", list(day).every((m) => r.items?.[m.id]) ? "Clear all" : "Select all", "link") + '</div><div class="mChecklist">' + list(day).map((m) => '<label class="mChoice"><input type="checkbox" name="moves" value="' + m.id + '" ' + (r.items?.[m.id] ? "checked" : "") + ">" + e(m.title) + "</label>").join("") + '</div><div class="fields">' + time("minutes", "Total minutes", 300, r.minutes ?? "", 1) + time("meditation", "Meditation minutes", 60, r.meditation ?? "") + time("effort", "Effort / 10", 10, r.effort ?? "", 1) + '</div><label>Practice notes<textarea maxlength="900" name="notes" placeholder="Reps, holds, support used or how you felt">' + e(r.notes) + '</textarea></label><button class="primary mWide">Save practice</button></form>');
   }
   function edit() {
     return db.logs[day] ??= {};
@@ -272,7 +305,25 @@
   setInterval(() => {
     if (timer && modal.open) timerPaint();
   }, 500);
+  document.addEventListener("change", (ev) => {
+    if (ev.target.matches("#matLog [name=moves]")) modal.querySelector("[data-go=all]").textContent = modal.querySelector("[name=moves]:not(:checked)") ? "Select all" : "Clear all";
+  });
   document.addEventListener("submit", (ev) => {
+    if (ev.target.id === "movementLog") {
+      ev.preventDefault();
+      if (!canChange()) return;
+      const id = ev.target.dataset.id, m = list(day).find((x) => x.id === id);
+      if (!m) return;
+      const f2 = new FormData(ev.target), r = edit(), records = r.movements ??= {};
+      const rounds = Number(f2.get("rounds")) || null, actual = f2.get("actual").trim().slice(0, 60), memo = f2.get("note").trim().slice(0, 500);
+      if (rounds || actual || memo) records[id] = { title: m.title, rounds, actual, note: memo };
+      else delete records[id];
+      mark(r, id, f2.has("complete"));
+      save();
+      modal.close();
+      resumeAt("move-" + id);
+      return;
+    }
     if (ev.target.id !== "matLog" || !canChange()) return;
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -280,6 +331,8 @@
       alert("Include meditation in the total minutes.");
       return;
     }
+    const selected = new Set(f.getAll("moves"));
+    for (const m of list(day)) mark(edit(), m.id, selected.has(m.id));
     Object.assign(edit(), { title: plan(day).title, done: true, minutes: +f.get("minutes"), effort: f.get("effort") ? +f.get("effort") : null, meditation: f.get("meditation") ? +f.get("meditation") : null, notes: f.get("notes").trim().slice(0, 900) });
     save();
     modal.close();
@@ -294,6 +347,19 @@
     if (a === "dash" || a === "today") return navigate("practice", today < start ? start : today);
     if (a === "week") return navigate(page, plus(blockDate(day), Number(v) * 7));
     if (a === "date") return navigate("practice", v);
+    if (a === "review" && valid(v) && v >= start) {
+      navigate("practice", v);
+      const id = b.dataset.go.split(":")[2];
+      document.getElementById("move-" + id)?.scrollIntoView({ block: "center" });
+      if (canChange()) movementLog(id);
+      return;
+    }
+    if (a === "early" && day > today && plan(day).key) {
+      early = day;
+      render();
+      $("#sequence").scrollIntoView({ block: "start" });
+      return;
+    }
     if (a === "next") {
       let d = plus(day, 1);
       while (!plan(d).key) d = plus(d, 1);
@@ -313,7 +379,15 @@
     if (a === "close") return modal.close();
     if (a === "start") return $("#sequence").scrollIntoView({ block: "start" });
     if (!canChange()) return;
-    if (a === "gentle" && !entry(day).done && !Object.keys(entry(day).items || {}).length) {
+    if (a === "move") return movementLog(v);
+    if (a === "all") {
+      const controls = [...modal.querySelectorAll("[name=moves]")];
+      const set = controls.some((c) => !c.checked);
+      controls.forEach((c) => c.checked = set);
+      b.textContent = set ? "Clear all" : "Select all";
+      return;
+    }
+    if (a === "gentle" && !hasWork(entry(day))) {
       const r = edit();
       r.gentle = !r.gentle;
       save();
@@ -343,16 +417,12 @@
       return;
     }
     if (a === "check" && /^\d-\d$/.test(v)) {
-      const r = edit(), items = r.items ??= {};
-      if (items[v]) delete items[v];
-      else items[v] = true;
-      b.textContent = items[v] ? "\u2713" : "";
-      b.setAttribute("aria-pressed", String(!!items[v]));
-      b.parentNode.classList.toggle("checked", !!items[v]);
-      $("#mMoves").textContent = $("#mCount").textContent = Object.keys(items).length + " / " + plan(day).groups.flatMap((g2) => g2[3]).length;
-      const g = $("[data-go=gentle]");
-      if (g) g.disabled = !!Object.keys(items).length;
+      const r = edit();
+      mark(r, v, !r.items?.[v]);
       save();
+      resumeAt("move-" + v);
+      const control = document.getElementById("move-" + v)?.querySelector(".mCheck");
+      if (control) control.focus({ preventScroll: true });
     }
   });
   document.addEventListener("visibilitychange", () => {
@@ -366,10 +436,12 @@
   window.canApplyCloud = () => !modal.open;
   window.applyCloud = (state) => {
     db = state;
+    db.logs ??= {};
     render();
   };
   window.mountTraining = (state) => {
     db = state;
+    db.logs ??= {};
     today = dayNow();
     start = valid(db.programStart) ? db.programStart : today;
     day = today < start ? start : today;
