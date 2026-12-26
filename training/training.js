@@ -20,7 +20,7 @@
   var blockIndex = (d) => Math.max(0, Math.floor(trainingWeek(d) / 4));
   var blockStart = (d) => add(launch, 28 * blockIndex(d));
   var tracks = [
-    ["Opening peak", "Full-body mobility", "Build lower-body strength on Wednesday. Friday is easy mobility, then Saturday combines treadmill intervals and leg control. Reduce the load in weeks 3 and 4."],
+    ["Opening peak", "Full-body mobility", "Build lower-body strength on Wednesday. Friday combines mobility, Animal Flow and leg control. Saturday focuses on intervals and core. Reduce the load in weeks 3 and 4."],
     ["Single-leg strength", "Hips & ankles", "Keep squats and add supported reverse lunges, low step-ups and balance work. Focus on heel contact and comfortable hip rotation."],
     ["Upper-body control", "Shoulders & upper back", "Combine incline pressing with one-arm rows and face pulls. Build range with wall slides and slow upper-back rotations."],
     ["Hinge & balance", "Hip hinge & hamstrings", "Add supported single-leg hinges, lateral steps and suitcase carries. Practise moving from the hips while keeping the trunk steady."],
@@ -94,13 +94,12 @@
     return { bouts, minutes, total: minutes * bouts, per, short: bouts + " \xD7 " + per };
   }
   var walk = (name, mins, how) => ({ ...ex(name, mins + " min", how), kind: "cardio" });
-  function runBlock(d, easy) {
-    const r = runDose(d, easy);
+  function runBlock(d, easy, r = runDose(d, easy)) {
     if (!r) return block("Easy cardio", ride(12));
     const work = { ...ex(
       "Treadmill run",
-      r.short + " \xB7 " + runSpeed + " km/h \xB7 90 s walk",
-      "Use a flat treadmill. Run for " + r.per + " at " + runSpeed + " km/h, then walk for 90 seconds between runs. Log each run separately. Reduce speed or walk if breathing or stride changes. Finish with the easy walk below.",
+      r.short + " \xB7 " + runSpeed + " km/h" + (r.bouts > 1 ? " \xB7 90 s walk" : " \xB7 easy"),
+      "Use a flat treadmill. Run for " + r.per + " at " + runSpeed + " km/h or slower." + (r.bouts > 1 ? " Walk 90 seconds between runs." : "") + " Walk instead if needed.",
       90,
       r.bouts
     ), kind: "cardio", run: r };
@@ -152,6 +151,38 @@
     return { pair, rear };
   }
   function plan(d, forceLight = false, pick) {
+    const p = basePlan(d, forceLight, pick);
+    if (d <= "2026-12-26") return p;
+    const slot = diff(d) % 7, light = phase(d) === 4 || forceLight;
+    const mins = light || [2, 4, 6].includes(slot) ? 1 : 2;
+    const run = forceLight ? null : slot === 5 && !light ? p.run : { bouts: 1, minutes: mins, total: mins, per: mins + " min", short: mins + " min" };
+    const cardio = runBlock(d, forceLight, run);
+    if (slot === 6) return { ...P(run ? "Recovery jog" : "Easy walk", run ? "Jog" : "Walk", "Recovery", 12, "Easy", "No strength work today.", [cardio]), run };
+    if (slot === 4) {
+      const control = basePlan(add(d, 1), forceLight).blocks[2].items.slice(0, 3);
+      const [warm, , mobility, flow, finish2] = p.blocks;
+      return {
+        ...p,
+        title: "Mobility, Animal Flow & leg control",
+        short: "Flow + legs",
+        time: light ? 40 : 55,
+        run,
+        blocks: [warm, mobility, flow, block("Leg control", ...control), cardio, finish2]
+      };
+    }
+    if (slot === 5) return {
+      ...p,
+      title: run ? "Run & core" : "Walk & core",
+      short: run ? "Run + core" : "Walk + core",
+      focus: "Endurance",
+      desc: "Keep a comfortable pace.",
+      time: light ? 20 : 35,
+      run,
+      blocks: [cardio, block("Core", ...p.blocks[2].items.slice(3)), stretch]
+    };
+    return { ...p, run, time: p.time + 12, blocks: [...p.blocks, cardio] };
+  }
+  function basePlan(d, forceLight = false, pick) {
     const dow = diff(d) % 7, w = phase(d), p = forceLight ? 4 : w, recovery = p === 4;
     if (dow === 6) return restday();
     const hard = peak(d) && !recovery, effort = recovery ? "Easy" : hard ? "Hard" : "Moderate";
@@ -298,16 +329,15 @@
         ex("Rope triceps pressdown", "1 \xD7 10\u201312", "Keep elbows near your ribs.", 60, 1),
         ...!recovery ? [ex("Low-to-high cable fly", "2 \xD7 12\u201315", "Start with low pulleys. Sweep forward toward upper chest height with soft elbows. Keep three reps in reserve.", 75, 2)] : []
       );
-      const mobility = block("Hip & ankle mobility", ankles, hips, lower.items[3], march);
       return { ...P(
-        "Push + mobility + run",
         "Push + run",
-        "Leg control & core",
-        recovery ? 40 : 65,
+        "Push + run",
+        "Upper chest & triceps",
+        recovery ? 25 : 45,
         recovery ? "Easy" : "Moderate",
         "Leave three reps in reserve. " + (r ? "Flat treadmill \xB7 90 s walk between runs." : "Walk only."),
-        [upPrep, push, mobility, practice, runBlock(d, recovery), stretch]
-      ), run: r, coreLoad };
+        [block("Warm-up", prep), push, block(""), block(""), runBlock(d, recovery)]
+      ), run: r, coreLoad: false };
     }
     return { ...P(
       r ? "Run & leg control" : "Balance & mobility",
@@ -399,7 +429,7 @@
   }
   var intro = (title, txt) => '<div class="intro"><div class="eyebrow">KINETIC &nbsp; / &nbsp; ATHLETIC TRAINING</div><h1>' + title + "</h1><p>" + txt + "</p></div>";
   function home() {
-    const p = actual(day), ds = weekDays(day), w = phase(day), n = ds.filter(done).length, rec = log(day), blocker = paused(day);
+    const p = actual(day), ds = weekDays(day), w = phase(day), n = ds.slice(0, 6).filter(done).length, rec = log(day), blocker = paused(day);
     const completed = done(day), up = db.active?.day === day, history2 = day < launch;
     const right = day > today ? "Preview workout" : completed ? "View logged sets" : up ? "Resume session" : blocker ? "Review check-in" : "Start session";
     const sessions = ds.map((d, i) => {
@@ -441,7 +471,7 @@
     if (!p.blocks.length) return '<section class="card plan"><h2>' + labelDate(day) + "</h2><p>" + p.desc + "</p>" + (r.notes ? "<p>" + esc(r.notes) + "</p>" : "") + "</section>";
     const all = p.blocks.flatMap((b) => b.items), check = Object.values(r.items || {}).filter((x) => x.done).length, can = day <= today && !paused(day);
     const rangeAction = can && p.flowLabel ? btn("range:" + day, "Log range", "link rangeAction") : "";
-    return '<section class="card plan" id="work"><div class="row planHead"><h2>Exercises</h2><span class="count">' + (day > today ? all.length : check + " / " + all.length) + "</span>" + rangeAction + "</div>" + variationPicker(p) + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : !c && p.level === "Hard" ? peakCheck() : !c && p.run ? '<p class="peakCheck">Stop for wheezing, chest discomfort, unusual breathlessness or pain.</p>' : "") + p.blocks.map((b, i) => '<div class="block"><h3><em>' + String(i + 1).padStart(2, "0") + "</em>" + (p.flowLabel && i === 3 ? "Animal Flow" : b.title) + "</h3>" + b.items.map((e, j) => {
+    return '<section class="card plan" id="work"><div class="row planHead"><h2>Exercises</h2><span class="count">' + (day > today ? all.length : check + " / " + all.length) + "</span>" + rangeAction + "</div>" + variationPicker(p) + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : !c && p.level === "Hard" ? peakCheck() : !c && p.run ? '<p class="peakCheck">Stop for wheezing, chest discomfort, unusual breathlessness or pain.</p>' : "") + p.blocks.map((b, i) => !b.items.length ? "" : '<div class="block"><h3><em>' + String(p.blocks.slice(0, i + 1).filter((x) => x.items.length).length).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => {
       const id = idFor(i, j), v = r.items?.[id] || {}, checked = v.done;
       const rows = r.records?.["p" + id]?.rows;
       const quick = can && !c && rows?.length ? '<div class="repeatset">' + (rows.length > 1 ? btn("undoSet:" + id, "Undo last set", "link") : "") + btn("repeatSet:" + id, ic("plus", 15) + "Repeat last " + (["speed", "cardio"].includes(r.records["p" + id].kind) ? "interval" : "set"), "soft") + "</div>" : "";
@@ -508,15 +538,15 @@
   function guide() {
     let rows = [
       ["Athletic build \xB7 peak and intense weeks", "Monday adds a fourth set to the low-incline dumbbell press. Tuesday adds a fourth set to the neutral-grip pulldown. Wednesday adds a third set to the hip exercise after squats. Leave two good reps in reserve. Keep the load steady as you add sets, and skip the extra set if range or control suffers."],
-      ["Core strength on Saturdays", "In peak, build and intense weeks, finish the control circuit with two sets of kneeling cable crunches, 10\u201312 reps each. Start light and stop with three reps left. Keep the treadmill speed unchanged. Skip the crunches if uncomfortable or tired."],
+      ["Core strength on Saturdays", "In peak, build and intense weeks, finish the core circuit with two sets of kneeling cable crunches, 10\u201312 reps each. Start light and stop with three reps left. Keep the treadmill speed unchanged. Skip the crunches if uncomfortable or tired."],
       ["Shoulders & arms \xB7 A or B", "After the opening session, A uses a seated dumbbell press and cable raises. Record each dumbbell separately by its per-hand weight. B uses a supported machine press and seated raises. Rear delts, arms and core rotate by block. The suggested starting press changes across blocks. Choose one comfortable option before logging. Do one biceps set, switch in about 30 seconds, do one triceps set and rest 90 seconds. Repeat for the listed number of sets."],
       ["After time off", "Before hard sessions, tolerate 10\u201320 minutes of moderate activity and check your response for 24 hours. If breathing symptoms or chest discomfort occur, stop and seek medical review. Resume with easy sessions and build up gradually."],
-      ["Leg progression", "On Wednesdays, train a squat, hip hinge, single-leg pattern, hamstring curl and calf raise. Keep two good reps in reserve. Use the optional set only when both sides feel controlled. Saturday is lighter. Skip loaded steps if you cannot lower smoothly."],
+      ["Leg progression", "On Wednesdays, train a squat, hip hinge, single-leg pattern, hamstring curl and calf raise. Keep two good reps in reserve. Use the optional set only when both sides feel controlled. Friday adds light leg control. Skip loaded steps if you cannot lower smoothly."],
       ["Animal Flow on Fridays", "Start with wrist preparation and knees-down practice. Progress to short Static Beast holds, then loaded shifts and slow travelling steps. Advance only if the previous stage felt comfortable during the session and the following day. Skip hand loading if shoulders or wrists hurt."],
-      ["How the weeks fit together", "After the opening peak, each block goes from base to build to intense to recovery. Keep Friday easy, Saturday controlled and Sunday free. After week 20, blocks 2\u20135 rotate again. Review your log first and reduce effort if recovery is poor."],
+      ["How the weeks fit together", "After the opening peak, each block goes from base to build to intense to recovery. Keep Friday easy, Saturday controlled and Sunday for a short jog. After week 20, blocks 2\u20135 rotate again. Review your log first and reduce effort if recovery is poor."],
       ["Progress your lifts", "Compare the same incline press, neutral-grip pulldown and squat across blocks. Start unfamiliar movements light. Finish the set while the target number of good reps still feels possible. Once every set reaches the top of its range at that effort on two exposures, add the smallest available weight next time. Change one variable at a time."],
       ["When to take it easier", "One unusually tiring day? Choose Fatigued in Workouts. If your usual weights feel markedly harder twice and sleep or soreness is also worse, use lighter days early or rest. A fourth-week deload is a trial schedule. Skip painful movements. Missed workouts do not need doubling up."],
-      ["Treadmill on Saturdays", "Start with a five-minute walk. Use the listed run intervals at 8.5 km/h on a flat belt with a 90-second walking break between runs. Finish with a five-minute walk. Slow down if you cannot talk comfortably. Only advance if breathing, joints and gait were normal through the following day. Repeat a shorter interval or walk if needed. Recovery weeks are walking or cycling only."],
+      ["Daily treadmill", "Start with a five-minute walk. Use the listed run intervals at 8.5 km/h on a flat belt with a 90-second walking break between runs. Finish with a five-minute walk. Slow down if you cannot talk comfortably. Only advance if breathing, joints and gait were normal through the following day. Repeat a shorter interval or walk if needed. Recovery weeks use short jogs."],
       ["Build mobility and core control", "Use active mobility before lifting and gentle holds after warming up. Breathe during holds. Start with the less comfortable side and match the other side. Add a slow rep or five seconds to controlled core work before increasing resistance. Stop before form breaks."],
       ["Every second week", "Compare Friday mobility readings under similar conditions. Use the logbook to compare familiar lifts at similar effort and range. Keep the recovery week easy. Never double up missed sessions."],
       ["When to stop", "If wheezing, unusual breathlessness, dizziness or chest discomfort returns, stop training and seek medical assessment. Severe breathing trouble or a currently tight or heavy chest needs emergency care. Avoid loads that aggravate joint pain. Get persistent or worsening shoulder or ankle symptoms assessed."]
@@ -832,7 +862,7 @@
     document.documentElement.style.setProperty("--accent", palette[db.color] || palette[0]);
     $("#bar").innerHTML = '<div class="row wrap"><b>' + pages[page][1] + '</b><button id="sync" data-go="sync" aria-live="polite">Connecting</button><div class="datebar"><span>' + ic("cal", 16) + labelDate(today) + "</span>" + (page === "food" ? btn("goals", ic("menu", 16) + "Targets", "soft") : btn("custom", ic("plus", 17) + "Log exercise", "primary")) + icon("settings", "menu", "Appearance and backup") + "</div></div>";
     const counted = (d) => !!savedSource().logs[d]?.done;
-    let days = weekDays(today), n = days.filter(counted).length;
+    let days = weekDays(today), n = days.slice(0, 6).filter(counted).length;
     $("#sideInfo").innerHTML = "<div><span>" + ic("pulse", 17) + " This week</span><strong>" + n + ' <small>/ 6 sessions</small></strong><div class="minidays">' + days.map((d) => btn("day:" + d, fmt(d, { weekday: "narrow" }), counted(d) ? "ok" : "", 'aria-label="' + fmt(d) + '"')).join("") + "</div></div><span>" + esc(db.profile?.name || "ATHLETE") + "</span>";
   }
   function circle(r, amt, col, width = 9, offset = 0) {
@@ -880,7 +910,7 @@
   });
   function dash() {
     const source = savedSource().logs, counted = (x) => !!source[x]?.done;
-    const d = today, w = phase(d), ds = weekDays(d), p = actual(d), r = source[d] || {}, n = ds.filter(counted).length;
+    const d = today, w = phase(d), ds = weekDays(d), p = actual(d), r = source[d] || {}, n = ds.slice(0, 6).filter(counted).length;
     const moves = ds.filter((x, i) => i === 4 || i === 5).filter(counted).length, str = n - moves;
     const triple = [n / 6, str / 4, moves / 2].map((a, i) => circle(68 - i * 15, 1, "#ffffff0e", 10) + (a ? circle(68 - i * 15, a, ["var(--accent)", "var(--tone)", "var(--cool)"][i], 10) : "")).join("");
     const past = Object.values(r.records || {}), logged = past.reduce((a, b) => a + b.rows.length, 0);
@@ -1230,28 +1260,28 @@
     const complete = Array.from({ length: 7 }, (_, i) => add(d, i)).filter((x) => done(x) && diff(x) % 7 !== 6).length;
     const rows = Array.from({ length: 7 }, (_, i) => {
       const x = add(d, i), p = actual(x), sets = p.blocks[1]?.items || [];
-      const details = [sets[1]?.name + " \xB7 " + sets[1]?.dose, sets[1]?.name + " \xB7 " + sets[1]?.dose, sets[2]?.name + " \xB7 " + sets[2]?.dose, p.variant ? "Variation " + p.variant + " \xB7 " + sets[4]?.name : "", "Animal Flow \xB7 " + p.flowLabel, p.run ? p.run.short + " \xB7 " + runSpeed + " km/h" : "Walk + gentle balance", "Full day off"][diff(x) % 7];
+      const details = [sets[1]?.name + " \xB7 " + sets[1]?.dose, sets[1]?.name + " \xB7 " + sets[1]?.dose, sets[2]?.name + " \xB7 " + sets[2]?.dose, p.variant ? "Variation " + p.variant + " \xB7 " + sets[4]?.name : "", "Animal Flow \xB7 " + p.flowLabel, p.run ? p.run.short + " \xB7 " + runSpeed + " km/h" : "Easy walk", p.run?.short || "Walk"][diff(x) % 7];
       return btn("day:" + x, '<span class="roadDate">' + fmt(x, { weekday: "short" }) + "<b>" + fmt(x, { day: "numeric" }) + '</b></span><span class="roadName"><b>' + p.title + "</b><small>" + details + '</small></span><span class="roadLevel ' + p.level + '">' + (done(x) ? "Done" : paused(x) ? "On hold" : p.level) + "</span>" + ic("right", 14), "roadDay" + (x === today ? " nowDay" : ""));
     }).join("");
     return '<section class="card weekPanel" id="weekPanel" aria-live="polite"><div class="row"><div class="eyebrow accent">Week ' + (w + 1) + " \xB7 " + names[k] + "</div><small>" + complete + "/6 done</small></div><h2>" + spanDates(d, add(d, 6)) + "</h2><p>" + dayTip(d) + '</p><div class="weekRows">' + rows + '</div><div class="trackNote"><b>' + track(d)[0] + "</b><p>" + track(d)[2] + "</p></div></section>";
   }
   function focusCalendar() {
     const stop = add(launch, 38);
-    const notes = ["Keep loads steady for the new fourth set on incline presses and pulldowns and the third set on Romanian deadlifts.", "Keep the load steady. Add the extra split squat set only if both sides stay controlled.", "Keep the movement quality and ease back on volume.", "One easy set per movement. Walk and keep the wrists unloaded.", "Start supported reverse lunges and rebuild range.", "Add one step-up rep per side if steady. Finish with Sunday off."];
+    const notes = ["Keep loads steady for the new fourth set on incline presses and pulldowns and the third set on Romanian deadlifts.", "Keep the load steady. Add the extra split squat set only if both sides stay controlled.", "Keep the movement quality and ease back on volume.", "One easy set per movement. Keep runs short and wrists unloaded.", "Start supported reverse lunges and rebuild range.", "Add one step-up rep per side if steady. Keep Sunday easy."];
     const t = Array.from({ length: 6 }, (_, i) => {
       const from = wStart(i), to = i === 5 ? stop : add(from, 6);
       const days = Array.from({ length: diff(to, from) + 1 }, (_2, j) => {
         const d = add(from, j), p = actual(d), slot = diff(d) % 7, checked = !!savedSource().logs[d]?.done;
-        const info = checked ? "Completed" + (savedSource().logs[d]?.time ? " \xB7 " + esc(savedSource().logs[d].time) + " min" : "") : slot === 3 ? (p.variant === "A" ? p.pressA : "Machine press") + " \xB7 " + p.workSets + " sets" : slot === 4 ? p.flowLabel : slot === 5 ? p.run ? p.run.short + (p.coreLoad ? " + core" : "") : "Walk only" : slot === 2 ? p.legSets + " sets" + (p.optional ? " max" : "") : slot === 6 ? "Full rest" : (slot === 0 ? "Incline press" : "Pulldown") + " \xB7 " + p.blocks[1].items[1].dose;
+        const info = checked ? "Completed" + (savedSource().logs[d]?.time ? " \xB7 " + esc(savedSource().logs[d].time) + " min" : "") : slot === 3 ? (p.variant === "A" ? p.pressA : "Machine press") + " \xB7 " + p.workSets + " sets" : slot === 4 ? p.flowLabel : slot === 5 ? p.run ? p.run.short + (p.coreLoad ? " + core" : "") : "Walk only" : slot === 2 ? p.legSets + " sets" + (p.optional ? " max" : "") : slot === 6 ? p.run?.short || "Walk" : (slot === 0 ? "Incline press" : "Pulldown") + " \xB7 " + p.blocks[1].items[1].dose;
         return btn(
           "day:" + d,
-          "<small>" + fmt(d, { weekday: "short", day: "numeric", month: "short" }) + (checked ? " \u2713" : "") + "</small><b>" + ["Push", "Pull", "Legs", "Shoulders + arms", "Animal Flow", p.run ? "Run + legs" : "Balance", "Rest"][slot] + "</b><span>" + info + "</span>",
+          "<small>" + fmt(d, { weekday: "short", day: "numeric", month: "short" }) + (checked ? " \u2713" : "") + "</small><b>" + ["Push", "Pull", "Legs", "Shoulders + arms", p.short, p.short, p.short][slot] + "</b><span>" + info + "</span>",
           "focusCell " + (slot === 2 || slot === 5 ? "legs " : slot === 4 ? "flow " : "") + (d === today ? "current" : "")
         );
       }).join("");
       return '<article class="focusWeek"><div class="row"><b>W' + (i + 1) + " \xB7 " + phaseNames(from)[phase(from)] + "</b><small>" + fmt(from) + " \u2013 " + fmt(to) + "</small></div><p>" + notes[i] + '</p><div class="focusDays">' + days + "</div></article>";
     }).join("");
-    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build \xB7 ' + spanDates(launch, stop) + "</div><h2>Strength, flow & running</h2><p>Open a date for exercises and targets. On hard weeks, focus on upper chest, back width and leg strength. Fridays stay easy for mobility and Animal Flow. Saturdays combine a flat treadmill run at " + runSpeed + " km/h with light leg control. Walk 90 seconds between intervals. Repeat the last comfortable dose if recovery is slow.</p>" + t + "</section>";
+    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build \xB7 ' + spanDates(launch, stop) + "</div><h2>Strength, flow & running</h2><p>Open a date for exercises and targets. On hard weeks, focus on upper chest, back width and leg strength. Fridays combine mobility, Animal Flow and leg control. Saturdays feature a flat treadmill run at " + runSpeed + " km/h. Walk 90 seconds between intervals. Repeat the last comfortable dose if recovery is slow.</p>" + t + "</section>";
   }
   function focusLink() {
     return btn("focus", ic("cal", 16) + "Training plan \xB7 through " + fmt(add(launch, 38)) + ic("arrow", 14), "focusLink");
