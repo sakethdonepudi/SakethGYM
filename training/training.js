@@ -290,6 +290,24 @@
     const abs = ex("Kneeling cable crunch", "2 \xD7 10\u201312", "Use a light rope attachment at a high pulley. Hold it beside your head, keep hips still and curl the ribs toward your pelvis as you breathe out. Return slowly. Keep three clean reps in reserve. Skip if kneeling or spinal flexion is uncomfortable.", 75, 2);
     const practice = block("Leg control & core", step, glutes, balance, coreWork, ...coreLoad ? [abs] : []);
     const cue = r ? "Use 0% incline. " + r.short + " at " + runSpeed + " km/h with 90 s walking between bouts. Keep it conversational. If tired, walk instead. Do the light leg work only while steady, keeping 3 good reps in reserve." : "Walk or cycle at an easy pace. Use one light set per movement or rest if tired. No running today.";
+    if (d === "2026-12-26") {
+      const push = block(
+        "Push",
+        primer,
+        aux("Low-incline dumbbell press", "8\u201310", "Keep three clean reps in reserve. Log kg per hand.", 120),
+        aux("Rope triceps pressdown", "10\u201312", "Keep elbows near your ribs.")
+      );
+      const mobility = block("Hip & ankle mobility", ankles, hips, lower.items[3], march);
+      return { ...P(
+        "Push + mobility + run",
+        "Push + run",
+        "Leg control & core",
+        recovery ? 40 : 65,
+        recovery ? "Easy" : "Moderate",
+        "Leave three reps in reserve. " + (r ? "Flat treadmill \xB7 90 s walk between runs." : "Walk only."),
+        [upPrep, push, mobility, practice, runBlock(d, recovery), stretch]
+      ), run: r, coreLoad };
+    }
     return { ...P(
       r ? "Run & leg control" : "Balance & mobility",
       "Athletic",
