@@ -292,10 +292,11 @@
     const cue = r ? "Use 0% incline. " + r.short + " at " + runSpeed + " km/h with 90 s walking between bouts. Keep it conversational. If tired, walk instead. Do the light leg work only while steady, keeping 3 good reps in reserve." : "Walk or cycle at an easy pace. Use one light set per movement or rest if tired. No running today.";
     if (d === "2026-12-26") {
       const push = block(
-        "Push",
+        "Upper chest & triceps",
         primer,
         aux("Low-incline dumbbell press", "8\u201310", "Keep three clean reps in reserve. Log kg per hand.", 120),
-        aux("Rope triceps pressdown", "10\u201312", "Keep elbows near your ribs.")
+        ex("Rope triceps pressdown", "1 \xD7 10\u201312", "Keep elbows near your ribs.", 60, 1),
+        ...!recovery ? [ex("Low-to-high cable fly", "2 \xD7 12\u201315", "Start with low pulleys. Sweep forward toward upper chest height with soft elbows. Keep three reps in reserve.", 75, 2)] : []
       );
       const mobility = block("Hip & ankle mobility", ankles, hips, lower.items[3], march);
       return { ...P(
