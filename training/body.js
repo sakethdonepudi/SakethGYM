@@ -85,7 +85,7 @@
   $('#modal').close();api.save();api.render();
  });
  const gymCore=[
-  ['Diaphragmatic breathing','6 slow breaths'],
+  ['Diaphragmatic breathing','6 slow breaths','Supine heel slides','4 / side'],
   ['Hollow tuck hold','15 s'],
   ['Half-kneeling Pallof press','8 / side'],
   ['Supine heel slides','6 / side'],
@@ -117,7 +117,7 @@
    rows.push('<button type="button" class="row soft" style="width:100%;margin-top:10px;white-space:normal;height:auto;min-height:46px;text-align:left;justify-content:space-between" data-core="'+i+'" aria-pressed="'+checked+'" '+(d>today()?'disabled':'')+'><span>'+(checked?'✓ ':'○ ')+moves[i]+'</span><small style="flex-shrink:0">'+dose+'</small></button>');
   }
   const n=rows.filter((_,i)=>done[i*2]).length;
-  return '<section class="card dailyCore" data-date="'+d+'" data-mode="'+[+mat,+light,stage].join(',')+'"><div class="row"><h2>Daily core</h2><span class="count" aria-live="polite">'+n+' / '+rows.length+'</span></div><small>'+date(d)+' · '+(rest?'Optional recovery':easy?'Easy round':stage===2?'2 rounds if comfortable':'1 round')+'</small>'+rows.join('')+'</section>';
+  return '<section class="card dailyCore" data-date="'+d+'" data-mode="'+[+mat,+light,stage].join(',')+'"><div class="row"><h2>Daily core</h2><span class="count" aria-live="polite">'+n+' / '+rows.length+'</span></div><small>'+date(d)+' · '+(rest?(mat?'Optional recovery':'Recovery core'):easy?'Easy round':stage===2?'2 rounds if comfortable':'1 round')+'</small>'+rows.join('')+'</section>';
  }
  document.addEventListener('click',event=>{
   const b=event.target.closest('button[data-core]');

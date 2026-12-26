@@ -20,7 +20,7 @@
   var blockIndex = (d) => Math.max(0, Math.floor(trainingWeek(d) / 4));
   var blockStart = (d) => add(launch, 28 * blockIndex(d));
   var tracks = [
-    ["Opening peak", "Full-body mobility", "Build lower-body strength on Wednesday. Friday combines mobility, Animal Flow and leg control. Saturday focuses on intervals and core. Reduce the load in weeks 3 and 4."],
+    ["Opening peak", "Full-body mobility", "Build lower-body strength on Wednesday. Friday combines mobility, Animal Flow and leg control. Saturday combines Push, core and running. Reduce the load in weeks 3 and 4."],
     ["Single-leg strength", "Hips & ankles", "Keep squats and add supported reverse lunges, low step-ups and balance work. Focus on heel contact and comfortable hip rotation."],
     ["Upper-body control", "Shoulders & upper back", "Combine incline pressing with one-arm rows and face pulls. Build range with wall slides and slow upper-back rotations."],
     ["Hinge & balance", "Hip hinge & hamstrings", "Add supported single-leg hinges, lateral steps and suitcase carries. Practise moving from the hips while keeping the trunk steady."],
@@ -150,6 +150,15 @@
     const rear = k === 2 || k === 4 ? b ? ["Chest-supported reverse fly", "12\u201315", "Support your chest on a bench. Open light dumbbells out to the sides, stopping in line with your torso."] : ["Cable reverse fly", "12\u201315", "Use light crossed cables at chest height. Lead with soft elbows and stop in line with the torso."] : null;
     return { pair, rear };
   }
+  function saturdayPush(recovery) {
+    return block(
+      "Upper chest & triceps",
+      primer,
+      ex("Low-incline dumbbell press", recovery ? "1 \xD7 8\u201310" : "2 \xD7 8\u201310", "Keep three clean reps in reserve. Log kg per hand.", 120, recovery ? 1 : 2),
+      ex("Rope triceps pressdown", "1 \xD7 10\u201312", "Keep elbows near your ribs.", 60, 1),
+      ...!recovery ? [ex("Low-to-high cable fly", "2 \xD7 12\u201315", "Start with low pulleys. Sweep forward toward upper chest height with soft elbows. Keep three reps in reserve.", 75, 2)] : []
+    );
+  }
   function plan(d, forceLight = false, pick) {
     const p = basePlan(d, forceLight, pick);
     if (d <= "2026-12-26") return p;
@@ -157,7 +166,7 @@
     const mins = light || [2, 4, 6].includes(slot) ? 1 : 2;
     const run = forceLight ? null : slot === 5 && !light ? p.run : { bouts: 1, minutes: mins, total: mins, per: mins + " min", short: mins + " min" };
     const cardio = runBlock(d, forceLight, run);
-    if (slot === 6) return { ...P(run ? "Recovery jog" : "Easy walk", run ? "Jog" : "Walk", "Recovery", 12, "Easy", "No strength work today.", [cardio]), run };
+    if (slot === 6) return { ...P(run ? "Recovery jog" : "Easy walk", run ? "Jog" : "Walk", "Recovery & core", 15, "Easy", "Easy cardio and daily core.", [cardio]), run };
     if (slot === 4) {
       const control = basePlan(add(d, 1), forceLight).blocks[2].items.slice(0, 3);
       const [warm, , mobility, flow, finish2] = p.blocks;
@@ -170,16 +179,19 @@
         blocks: [warm, mobility, flow, block("Leg control", ...control), cardio, finish2]
       };
     }
-    if (slot === 5) return {
-      ...p,
-      title: run ? "Run & core" : "Walk & core",
-      short: run ? "Run + core" : "Walk + core",
-      focus: "Endurance",
-      desc: "Keep a comfortable pace.",
-      time: light ? 20 : 35,
-      run,
-      blocks: [cardio, block("Core", ...p.blocks[2].items.slice(3)), stretch]
-    };
+    if (slot === 5) {
+      const push = saturdayPush(light);
+      return {
+        ...p,
+        title: run ? "Push + core + running" : "Push + core + walk",
+        short: "Push + core",
+        focus: "Upper chest & triceps",
+        desc: "Leave three clean reps in reserve.",
+        time: light ? 30 : 55,
+        run,
+        blocks: [block("Warm-up", prep), push, block("Core", ...p.blocks[2].items.slice(3)), cardio]
+      };
+    }
     return { ...p, run, time: p.time + 12, blocks: [...p.blocks, cardio] };
   }
   function basePlan(d, forceLight = false, pick) {
@@ -322,16 +334,10 @@
     const practice = block("Leg control & core", step, glutes, balance, coreWork, ...coreLoad ? [abs] : []);
     const cue = r ? "Use 0% incline. " + r.short + " at " + runSpeed + " km/h with 90 s walking between bouts. Keep it conversational. If tired, walk instead. Do the light leg work only while steady, keeping 3 good reps in reserve." : "Walk or cycle at an easy pace. Use one light set per movement or rest if tired. No running today.";
     if (d === "2026-12-26") {
-      const push = block(
-        "Upper chest & triceps",
-        primer,
-        aux("Low-incline dumbbell press", "8\u201310", "Keep three clean reps in reserve. Log kg per hand.", 120),
-        ex("Rope triceps pressdown", "1 \xD7 10\u201312", "Keep elbows near your ribs.", 60, 1),
-        ...!recovery ? [ex("Low-to-high cable fly", "2 \xD7 12\u201315", "Start with low pulleys. Sweep forward toward upper chest height with soft elbows. Keep three reps in reserve.", 75, 2)] : []
-      );
+      const push = saturdayPush(recovery);
       return { ...P(
-        "Push + run",
-        "Push + run",
+        r ? "Push + core + running" : "Push + core + walk",
+        "Push + core",
         "Upper chest & triceps",
         recovery ? 25 : 45,
         recovery ? "Easy" : "Moderate",
@@ -527,7 +533,7 @@
       const detail = last ? "Last \xB7 " + fmt(prev) + " \xB7 " + Number(last.kg) + " kg \xD7 " + Number(last.reps) : "Record a comfortable baseline";
       return btn("day:" + next, "<small>" + label + " \xB7 " + fmt(next) + "</small><b>" + lift + "</b><span>" + detail + "</span>", "focusCell");
     }).join("");
-    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build</div><h2>What to track</h2><p>Compare the same lifts at similar effort and range. Main lifts and accessories may rotate. Use dead bugs and Pallof presses for control. Build abdominal strength with Saturday cable crunches in peak, build and intense weeks. Compare single-leg control on Saturdays and track waist trends under similar conditions.</p><div class="focusDays priorities">' + links + "</div><p>Use ankle and hip work to support squats and steps. Keep upper-back and shoulder mobility easy the day after pressing. Photos alone cannot establish which side needs more work.</p>" + btn("progress", "View measurements " + ic("arrow", 14), "link") + "</section>";
+    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build</div><h2>What to track</h2><p>Compare the same lifts at similar effort and range. Main lifts and accessories may rotate. Use dead bugs and Pallof presses for control. Build abdominal strength with Saturday cable crunches in peak, build and intense weeks. Compare single-leg control on Fridays and track waist trends under similar conditions.</p><div class="focusDays priorities">' + links + "</div><p>Use ankle and hip work to support squats and steps. Keep upper-back and shoulder mobility easy the day after pressing. Photos alone cannot establish which side needs more work.</p>" + btn("progress", "View measurements " + ic("arrow", 14), "link") + "</section>";
   }
   function photos() {
     const reviews = (db.profile?.reviews || []).map((row) => row.map(esc));
@@ -538,7 +544,7 @@
   function guide() {
     let rows = [
       ["Athletic build \xB7 peak and intense weeks", "Monday adds a fourth set to the low-incline dumbbell press. Tuesday adds a fourth set to the neutral-grip pulldown. Wednesday adds a third set to the hip exercise after squats. Leave two good reps in reserve. Keep the load steady as you add sets, and skip the extra set if range or control suffers."],
-      ["Core strength on Saturdays", "In peak, build and intense weeks, finish the core circuit with two sets of kneeling cable crunches, 10\u201312 reps each. Start light and stop with three reps left. Keep the treadmill speed unchanged. Skip the crunches if uncomfortable or tired."],
+      ["Saturday Push, core & running", "In peak, build and intense weeks, finish the core circuit with two sets of kneeling cable crunches, 10\u201312 reps each. Start light and stop with three reps left. Keep the treadmill speed unchanged. Skip the crunches if uncomfortable or tired."],
       ["Shoulders & arms \xB7 A or B", "After the opening session, A uses a seated dumbbell press and cable raises. Record each dumbbell separately by its per-hand weight. B uses a supported machine press and seated raises. Rear delts, arms and core rotate by block. The suggested starting press changes across blocks. Choose one comfortable option before logging. Do one biceps set, switch in about 30 seconds, do one triceps set and rest 90 seconds. Repeat for the listed number of sets."],
       ["After time off", "Before hard sessions, tolerate 10\u201320 minutes of moderate activity and check your response for 24 hours. If breathing symptoms or chest discomfort occur, stop and seek medical review. Resume with easy sessions and build up gradually."],
       ["Leg progression", "On Wednesdays, train a squat, hip hinge, single-leg pattern, hamstring curl and calf raise. Keep two good reps in reserve. Use the optional set only when both sides feel controlled. Friday adds light leg control. Skip loaded steps if you cannot lower smoothly."],
@@ -1281,7 +1287,7 @@
       }).join("");
       return '<article class="focusWeek"><div class="row"><b>W' + (i + 1) + " \xB7 " + phaseNames(from)[phase(from)] + "</b><small>" + fmt(from) + " \u2013 " + fmt(to) + "</small></div><p>" + notes[i] + '</p><div class="focusDays">' + days + "</div></article>";
     }).join("");
-    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build \xB7 ' + spanDates(launch, stop) + "</div><h2>Strength, flow & running</h2><p>Open a date for exercises and targets. On hard weeks, focus on upper chest, back width and leg strength. Fridays combine mobility, Animal Flow and leg control. Saturdays feature a flat treadmill run at " + runSpeed + " km/h. Walk 90 seconds between intervals. Repeat the last comfortable dose if recovery is slow.</p>" + t + "</section>";
+    return '<section class="card lowerFocus"><div class="eyebrow accent">Athletic build \xB7 ' + spanDates(launch, stop) + "</div><h2>Strength, flow & running</h2><p>Open a date for exercises and targets. On hard weeks, focus on upper chest, back width and leg strength. Fridays combine mobility, Animal Flow and leg control. Saturdays combine Push and core with a flat treadmill run at " + runSpeed + " km/h. Walk 90 seconds between intervals. Repeat the last comfortable dose if recovery is slow.</p>" + t + "</section>";
   }
   function focusLink() {
     return btn("focus", ic("cal", 16) + "Training plan \xB7 through " + fmt(add(launch, 38)) + ic("arrow", 14), "focusLink");
