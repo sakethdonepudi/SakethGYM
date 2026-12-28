@@ -272,7 +272,25 @@
         ["Hammer curl", "8\u201312", "Use a neutral grip and lower slowly."]
       ]);
       const grip = k === 1 || k === 3 ? aux("Farmer carry", "20 m", "Carry two equal weights, stay tall and breathe. Put the weights down before grip fails.", 60) : carry;
-      return P("Pull & grip", "Pull", "Back strength", time, effort, keep + "Use supported pulls so your lower back stays fresh for legs.", [block("Upper-body prep", prep, k === 2 ? scap : slides, k === 3 ? book : reach, upper.items[3]), block("Back & arms", primer, priorityLift(neutral), extra(pulls, hard), accessory, grip), block("Easy aerobic finish", ride(recovery ? 5 : 10)), relax]);
+      const lat = ex("Single-arm cable pulldown", "2 \xD7 10\u201312 / side", "Brace with your free hand. Draw the elbow toward your hip without leaning. Match reps on both sides.", 75, 2);
+      const rear = ex("Reverse pec deck", "2 \xD7 12\u201315", "Keep your chest supported and elbows soft. Open to shoulder level without shrugging.", 60, 2);
+      const backRow = { ...pulls, cue: pulls.cue + " Pause for one second at the top." };
+      const detail = recovery ? [] : hard || p === 2 ? [lat, rear] : [rear];
+      return P(
+        "Full back & biceps",
+        "Pull",
+        "Lats, mid-back & rear delts",
+        recovery ? 35 : hard ? 70 : 55,
+        effort,
+        keep + "Keep two good reps in reserve on rows and pulldowns.",
+        [
+          block("Upper-body prep", prep, k === 2 ? scap : slides, k === 3 ? book : reach, upper.items[3]),
+          block("Back strength", primer, priorityLift(neutral), extra(backRow, hard)),
+          block("Lat & rear-delt focus", ...detail),
+          block("Biceps & grip", k === 2 ? aux("Hammer curl", "8\u201312", "Keep elbows still and wrists neutral.") : accessory, grip),
+          relax
+        ]
+      );
     }
     if (dow === 2) {
       const legWeek = trainingWeek(d);
