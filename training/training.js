@@ -294,8 +294,8 @@
       );
     }
     if (dow === 2) {
-      const legWeek = trainingWeek(d);
-      const curl = aux("Seated leg curl", "10\u201312", "Line up the knee with the machine pivot and keep your hips against the seat. Curl smoothly and lower for two seconds. A lying leg curl is fine.", 75);
+      const legWeek = trainingWeek(d), build = !recovery && d >= "2026-12-29";
+      const curl = aux("Seated leg curl", build ? "12\u201315" : "10\u201312", "Line up the knee with the machine pivot and keep your hips against the seat. Curl smoothly and lower for two seconds. A lying leg curl is fine.", 75);
       const hingeWork = dose([
         ["Romanian deadlift", "6\u20138", "Hinge at the hips with weights near your legs and stop before your back rounds.", 135],
         ["Dumbbell Romanian deadlift", "8\u201310", "Hold the dumbbells close to your legs. Keep soft knees as your hips move back.", 120],
@@ -310,19 +310,28 @@
         ["Leg press", "10\u201312", "Keep the feet planted and the back supported. Use a range you can control.", 100],
         ["Supported split squat", "8 / side", "Use the same stance as the first block and match both sides.", 90]
       ]);
-      const calves = k === 1 || k === 3 ? aux("Seated calf raise", "12\u201315", "Move slowly through comfortable ankle range without bouncing.", 60) : aux("Standing calf raise", "10\u201312", "Use a rail. Rise and lower slowly through a comfortable range.", 60);
-      const squat = main("Squat", "5\u20136", "Use your familiar squat or a goblet squat. Descend only as far as you can control with feet planted.", 165);
+      if (build) single.dose = single.dose.replace("8 / side", "8\u201310 / side");
+      const calves = k === 1 || k === 3 ? aux("Seated calf raise", "12\u201315", "Move slowly through comfortable ankle range without bouncing.", 60) : aux("Standing calf raise", build ? "12\u201315" : "10\u201312", "Use a rail. Rise and lower slowly through a comfortable range.", 60);
+      const squat = main("Squat", build ? "6\u20138" : "5\u20136", "Use your familiar squat or a goblet squat. Descend only as far as you can control with feet planted.", 165);
       const includeExtra = hard && legWeek > 0;
       const split = extra(single, includeExtra);
       if (includeExtra) split.dose = split.dose.replace("3 \xD7", "2 + 1 optional \xD7");
       const lifts = [squat, priorityLift(hingeWork), split, curl, calves];
+      if (build) {
+        const n = hard && legWeek > 0 ? 2 : 1;
+        lifts.push(ex("Leg extension", n + " \xD7 12\u201315", "Keep hips down. Pause briefly, lower slowly and leave two reps in reserve.", 75, n));
+      }
       const focus = legWeek === 0 ? "Start at the lower end of each range. Note load and clean reps on each side." : includeExtra ? "Keep the previous load. The third set on the third lift is optional. Skip it if fatigue affects your form." : recovery ? "Keep all sets easy." : legWeek === 4 ? "Start reverse lunges with support and a short step." : "Match range on both sides. Add a rep only with good control.";
-      return { ...P("Leg strength", "Legs", "Squat & hinge", recovery ? 35 : hard ? 70 : 55, effort, keep + focus, [legPrep, block("Lower-body strength", primer, ...lifts), stretch]), legSets: lifts.reduce((n, x) => n + x.sets, 0), optional: includeExtra };
+      return { ...P("Leg strength", "Legs", "Squat & hinge", recovery ? 35 : hard ? 75 : 60, effort, keep + focus, [legPrep, block("Lower-body strength", primer, ...lifts), stretch]), legSets: lifts.reduce((n, x) => n + x.sets, 0), optional: includeExtra };
     }
     if (dow === 7) {
-      return P("Glutes & hamstrings", "Posterior", "Lower body", recovery ? 20 : 35, recovery ? "Easy" : "Moderate", "Leave three good reps in reserve.", [
+      const build = !recovery && d >= "2026-12-31";
+      const thrust = extra(aux("Hip thrust", build ? "10\u201312" : "8\u201310", "Pause at the top without arching.", 120), build && (hard || p === 2));
+      const curl = aux("Seated leg curl", build ? "12\u201315" : "10\u201312", "Lower slowly.", 75);
+      const calf = aux(build ? "Seated calf raise" : "Standing calf raise", build ? "15\u201320" : "12\u201315", "Pause at the top and lower slowly.", 60);
+      return P("Glutes & hamstrings", "Posterior", "Lower body", recovery ? 20 : 40, recovery ? "Easy" : "Moderate", "Leave three good reps in reserve.", [
         legPrep,
-        block("Posterior chain", primer, aux("Hip thrust", "8\u201310", "Pause at the top without arching.", 120), aux("Seated leg curl", "10\u201312", "Lower slowly."), aux("Standing calf raise", "12\u201315", "Use a support and pause at the top.")),
+        block("Posterior chain", primer, thrust, curl, calf),
         stretch
       ]);
     }
@@ -599,7 +608,7 @@
       ["Saturday Push, core & running", "In peak, build and intense weeks, finish the core circuit with two sets of kneeling cable crunches, 10\u201312 reps each. Start light and stop with three reps left. Keep the treadmill speed unchanged. Skip the crunches if uncomfortable or tired."],
       ["Shoulders & arms \xB7 A or B", "After the opening session, A uses a seated dumbbell press and cable raises. Record each dumbbell separately by its per-hand weight. B uses a supported machine press and seated raises. Rear delts, arms and core rotate by block. The suggested starting press changes across blocks. Choose one comfortable option before logging. Do one biceps set, switch in about 30 seconds, do one triceps set and rest 90 seconds. Repeat for the listed number of sets."],
       ["After time off", "Before hard sessions, tolerate 10\u201320 minutes of moderate activity and check your response for 24 hours. If breathing symptoms or chest discomfort occur, stop and seek medical review. Resume with easy sessions and build up gradually."],
-      ["Leg progression", "On Tuesdays, train a squat, hip hinge, single-leg pattern, hamstring curl and calf raise. Keep two good reps in reserve. Use the optional set only when both sides feel controlled. Friday adds light leg control. Skip loaded steps if you cannot lower smoothly."],
+      ["Leg progression", "Leg day adds quad extensions. The second session targets glutes, hamstrings and seated calves. Add reps before load. Keep two good reps in reserve. Use the optional set only when both sides feel controlled. Friday adds light leg control. Skip loaded steps if you cannot lower smoothly."],
       ["Animal Flow on Fridays", "Start with wrist preparation and knees-down practice. Progress to short Static Beast holds, then loaded shifts and slow travelling steps. Advance only if the previous stage felt comfortable during the session and the following day. Skip hand loading if shoulders or wrists hurt."],
       ["How the weeks fit together", "After the opening peak, each block goes from base to build to intense to recovery. Keep Friday easy, Saturday focused on Push and Sunday for a short jog. After week 20, blocks 2\u20135 rotate again. Review your log first and reduce effort if recovery is poor."],
       ["Progress your lifts", "Compare the same incline press, neutral-grip pulldown and squat across blocks. Start unfamiliar movements light. Finish the set while the target number of good reps still feels possible. Once every set reaches the top of its range at that effort on two exposures, add the smallest available weight next time. Change one variable at a time."],
