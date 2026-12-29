@@ -171,7 +171,8 @@
     const p = basePlan(d, forceLight, pick, moderate);
     if (d <= "2026-12-26") return p;
     const slot = diff(d) % 7, light = phase(d) === 4 || forceLight;
-    const mins = light || [1, 4, 6].includes(slot) ? 1 : 2;
+    const buildRun = slot === 2 && !light && d >= "2027-01-06";
+    const mins = light || [1, 4, 6].includes(slot) ? 1 : buildRun ? Math.min(6, 3 + Math.floor(diff(d, "2027-01-06") / 14)) : 2;
     const run = forceLight ? null : slot === 5 && !light ? p.run : { bouts: 1, minutes: mins, total: mins, per: mins + " min", short: mins + " min" };
     const cardio = runBlock(d, forceLight, run);
     if (slot === 6) return { ...P(run ? "Recovery jog" : "Easy walk", run ? "Jog" : "Walk", "Recovery & core", 15, "Easy", "Easy cardio and daily core.", [cardio]), run };
@@ -275,7 +276,7 @@
       const lat = ex("Single-arm cable pulldown", "2 \xD7 10\u201312 / side", "Brace with your free hand. Draw the elbow toward your hip without leaning. Match reps on both sides.", 75, 2);
       const rear = ex("Reverse pec deck", "2 \xD7 12\u201315", "Keep your chest supported and elbows soft. Open to shoulder level without shrugging.", 60, 2);
       const backRow = { ...pulls, cue: pulls.cue + " Pause for one second at the top." };
-      const detail = recovery ? [] : hard || p === 2 ? [lat, rear] : [rear];
+      const detail = recovery ? [] : hard || p === 2 || d >= "2027-01-04" ? [lat, rear] : [rear];
       return P(
         "Full back & biceps",
         "Pull",
@@ -330,7 +331,7 @@
       const dumbbell = d >= "2026-12-28" || trainingWeek(d) > 0;
       const moreShoulders = hard && dumbbell;
       const b = variant === "B", n = recovery ? 1 : hard ? 3 : 2, swap = shoulderMix(k, b);
-      const effortText = recovery ? "Keep at least 4 good reps in reserve." : hard ? "Leave 2 good reps on presses and 1\u20132 on isolation sets. No grinding." : p === 2 ? "Keep 2 good reps in reserve." : "Finish with 3 good reps left.";
+      const effortText = recovery ? "Keep 3\u20134 good reps in reserve." : hard ? "Leave 2 good reps on presses and 1\u20132 on isolation sets. No grinding." : p === 2 ? "Keep 2 good reps in reserve." : "Finish with 3 good reps left.";
       const prescription = (name, reps, how, pause, tag, shoulder = false) => {
         const count2 = moreShoulders && shoulder ? 4 : tag === "Main press" && p === 2 ? 3 : n;
         return { ...ex(name, count2 + " \xD7 " + reps, how, pause, count2), tag };
@@ -364,7 +365,7 @@
     const coreWork = [core.items[0], tap, stable.items[0], bird, plank][k];
     const drills = block("Movement prep", ankles, k === 3 ? hinge : hips, k === 1 ? hipCircles : lower.items[3], march);
     const coreLoad = hard || !recovery && w === 2;
-    const abs = ex("Kneeling cable crunch", "2 \xD7 10\u201312", "Use a light rope attachment at a high pulley. Hold it beside your head, keep hips still and curl the ribs toward your pelvis as you breathe out. Return slowly. Keep three clean reps in reserve. Skip if kneeling or spinal flexion is uncomfortable.", 75, 2);
+    const abs = ex("Kneeling cable crunch", "2 \xD7 10\u201312", "Use a light rope attachment at a high pulley. Hold it beside your head, keep hips still and curl the ribs toward your pelvis as you breathe out. Return slowly. After two sessions of 2 \xD7 12 with two reps left, add the smallest plate and restart at 10. Skip if kneeling or spinal flexion is uncomfortable.", 75, 2);
     const practice = block("Leg control & core", step, glutes, balance, coreWork, ...coreLoad ? [abs] : []);
     const cue = r ? "Use 0% incline. " + r.short + " at " + runSpeed + " km/h with 90 s walking between bouts. Keep it conversational. If tired, walk instead. Do the light leg work only while steady, keeping 3 good reps in reserve." : "Walk or cycle at an easy pace. Use one light set per movement or rest if tired. No running today.";
     if (d === "2026-12-26") {
@@ -516,12 +517,19 @@
     if (day > today || day < launch || c || !p.time) return "";
     return '<section class="card readiness"><div class="row"><h2>Readiness</h2>' + ic("pulse", 21) + '</div><div class="pills">' + checkOptions.map(([id, m]) => btn("ready:" + id, m, r.ready === id ? "sel" : "", 'aria-pressed="' + (r.ready === id) + '"')).join("") + "</div>" + (r.ready === "tired" ? "<p>Reduced session</p>" : "") + "</section>";
   }
+  function effortGuide(p) {
+    if (day < "2026-12-30" || paused(day) || !p.time) return "";
+    const slot = slotFor(day);
+    if (slot === 4 || slot === 6) return "";
+    const hint = p.level === "Easy" ? "Recovery \xB7 3\u20134 reps left" : slot === 7 ? "Moderate \xB7 3 reps left" : "Compounds \xB7 2 reps left &nbsp; / &nbsp; Isolation \xB7 1\u20132";
+    return '<p class="peakCheck">' + hint + "</p>";
+  }
   var idFor = (a, b) => a + "-" + b;
   function workout(p, r, c) {
     if (!p.blocks.length) return '<section class="card plan"><h2>' + labelDate(day) + "</h2><p>" + p.desc + "</p>" + (r.notes ? "<p>" + esc(r.notes) + "</p>" : "") + "</section>";
     const all = p.blocks.flatMap((b) => b.items), check = Object.values(r.items || {}).filter((x) => x.done).length, can = day <= today && !paused(day);
     const rangeAction = can && p.flowLabel ? btn("range:" + day, "Log range", "link rangeAction") : "";
-    return '<section class="card plan" id="work"><div class="row planHead"><h2>Exercises</h2><span class="count">' + (day > today ? all.length : check + " / " + all.length) + "</span>" + rangeAction + "</div>" + variationPicker(p) + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : !c && p.level === "Hard" ? peakCheck() : !c && p.run ? '<p class="peakCheck">Stop for wheezing, chest discomfort, unusual breathlessness or pain.</p>' : "") + p.blocks.map((b, i) => !b.items.length ? "" : '<div class="block"><h3><em>' + String(p.blocks.slice(0, i + 1).filter((x) => x.items.length).length).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => ({ e, j })).sort((a, b2) => day === "2026-12-26" && i === 1 ? [0, 1, 6, 3, 2, 4, 5][a.j] - [0, 1, 6, 3, 2, 4, 5][b2.j] : 0).map(({ e, j }) => {
+    return '<section class="card plan" id="work"><div class="row planHead"><h2>Exercises</h2><span class="count">' + (day > today ? all.length : check + " / " + all.length) + "</span>" + rangeAction + "</div>" + variationPicker(p) + effortGuide(p) + (paused(day) ? '<div class="warn">' + advice[r.ready] + "</div>" : !c && p.level === "Hard" ? peakCheck() : !c && p.run ? '<p class="peakCheck">Stop for wheezing, chest discomfort, unusual breathlessness or pain.</p>' : "") + p.blocks.map((b, i) => !b.items.length ? "" : '<div class="block"><h3><em>' + String(p.blocks.slice(0, i + 1).filter((x) => x.items.length).length).padStart(2, "0") + "</em>" + b.title + "</h3>" + b.items.map((e, j) => ({ e, j })).sort((a, b2) => day === "2026-12-26" && i === 1 ? [0, 1, 6, 3, 2, 4, 5][a.j] - [0, 1, 6, 3, 2, 4, 5][b2.j] : 0).map(({ e, j }) => {
       const id = idFor(i, j), v = r.items?.[id] || {}, checked = v.done;
       const rows = r.records?.["p" + id]?.rows;
       const quick = can && !c && rows?.length ? '<div class="repeatset">' + (rows.length > 1 ? btn("undoSet:" + id, "Undo last set", "link") : "") + btn("repeatSet:" + id, ic("plus", 15) + "Repeat last " + (["speed", "cardio"].includes(r.records["p" + id].kind) ? "interval" : "set"), "soft") + "</div>" : "";
@@ -1349,8 +1357,8 @@
     const reminder = sameLift ? "Compare only the same equipment and range of motion." : "Use this weight as a reference only if you used dumbbells and recorded kg per hand. Landmine loads use a different scale.";
     return '<div class="runCue"><b>Previous press \xB7 ' + fmt(prior) + "</b><p>" + esc(rec.name) + " \xB7 " + text + "</p><small>" + reminder + " Log how many clean reps you could still do in \u201CReps left\u201D.</small></div>";
   }
-  function focusTarget(p, d, logs) {
-    const lift = p.blocks[1]?.items.find((m) => m.tag?.startsWith("Focus lift"));
+  function focusTarget(p, d, logs, selected2) {
+    const lift = selected2 || p.blocks[1]?.items.find((m) => m.tag?.startsWith("Focus lift"));
     if (!lift) return "";
     const limit = Number(lift.dose.match(/–(\d+)/)?.[1]);
     const sessions = [];
@@ -1367,13 +1375,15 @@
     const earned = sessions.length === 2 && weight > 0 && sessions.every((s) => s.gear === last.gear && s.rows.length === lift.sets && s.rows.every((r) => +r.kg === weight && +r.reps >= limit && rir(r) && +r.rir >= 2));
     let cue = "Use a familiar load. Keep two clean reps left. Skip the extra set if form slips.";
     if (last?.rows.some((r) => rir(r) && +r.rir < 2)) cue = "You finished a recent set close to your limit. Start lighter and skip the extra set if needed.";
+    else if (earned && lift.name === "Low-incline dumbbell press") cue = "Two sessions at the top of the range. Try the smallest increase within 2.5\u20135% per hand. If the jump is larger, keep the weight. Leave two reps left.";
     else if (earned) cue = "Two sessions at the top of the range. If the equipment, range and form match, try the smallest increase. Keep two reps left.";
     else if (last && last.rows.length === lift.sets && last.rows.every((r) => +r.reps > 0 && rir(r) && +r.rir >= 2) && last.rows.some((r) => +r.reps < limit)) cue = "If the same load feels comfortable, add one rep to one set within the range. Leave two reps in reserve.";
     const info = last && last.rows.length ? "Last time \xB7 " + fmt(last.x) + " \xB7 " + last.rows.length + " working sets. " : "";
     return '<div class="runCue"><b>' + lift.name + " \xB7 " + lift.dose + "</b><p>" + info + cue + "</p><small>Log weight, reps and reps left. Record dumbbells per hand.</small></div>";
   }
   function movementNotes(p, e, id) {
-    if (p.variant && id === "1-1") return pressHistory(p);
+    if (p.variant && id === "1-1") return pressHistory(p) + (day >= "2026-12-30" && p.level !== "Easy" ? "<p>After two sessions at the top of the range with two reps left, try the smallest load increase. Keep sets unchanged.</p>" : "");
+    if (day >= "2026-12-30" && p.level !== "Easy" && e.name === "Low-incline dumbbell press" && !e.tag) return focusTarget(p, day, savedSource().logs, e);
     if (e.tag?.startsWith("Focus lift")) return focusTarget(p, day, savedSource().logs);
     if (p.legSets && id === "1-3") return "<p>Match sides. Count both legs as one set.</p>";
     if (p.flowLabel && id === "3-0") return "<p>Use seated hip mobility if your wrists or shoulders are sore.</p>";
@@ -1529,7 +1539,7 @@
   function foodGoals(d) {
     const { target, maintenance, goal, stepGoal } = nutrition(), weight = values("weight").at(-1)?.[1];
     const stat = (name, value) => "<div><small>" + name + "</small><strong>" + value + "</strong></div>";
-    return '<section class="card dailyGoals"><div class="row"><h2>Daily targets</h2>' + btn("goals", "Edit " + ic("note", 15), "link") + '</div><div class="goalCells">' + stat("Calorie target", target ? showNum(target) + " kcal" : "\u2014") + stat("Est. maintenance", maintenance ? "~" + showNum(maintenance) + " kcal" : "\u2014") + stat("Weight goal", goal ? goal + " kg" : "\u2014") + stat("Step goal", override(d).steps ? stepLabel(d) : stepGoal ? showNum(stepGoal) : "\u2014") + "</div><p>" + (weight ? "Latest weight \xB7 " + weight + " kg. " : "") + "Maintenance is a starting estimate. Your daily target stays fixed when you log workouts.</p></section>";
+    return '<section class="card dailyGoals"><div class="row"><h2>Daily targets</h2>' + btn("goals", "Edit " + ic("note", 15), "link") + '</div><div class="goalCells">' + stat("Calorie target", target ? showNum(target) + " kcal" : "\u2014") + stat("Est. maintenance", maintenance ? "~" + showNum(maintenance) + " kcal" : "\u2014") + stat("Weight goal", goal ? goal + " kg" : "\u2014") + stat("Step goal", override(d).steps ? stepLabel(d) : stepGoal ? showNum(stepGoal) : "\u2014") + (db.trainingGoals ? stat("Protein", Number(db.trainingGoals.proteinMin) + "\u2013" + Number(db.trainingGoals.proteinMax) + " g") + stat("Sleep", Number(db.trainingGoals.sleepMin) + "\u2013" + Number(db.trainingGoals.sleepMax) + " h") : "") + "</div><p>" + (weight ? "Latest weight \xB7 " + weight + " kg. " : "") + "Maintenance is a starting estimate. Your daily target stays fixed when you log workouts.</p></section>";
   }
   function food() {
     const d = foodDate;
